@@ -499,44 +499,49 @@
 </span><span id="line-298">    <span class="n">scope</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"repo:</span><span class="si">{</span><span class="s1">'/'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">repo</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"user:</span><span class="si">{</span><span class="n">owner</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="line-299">    <span class="n">q</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
 </span><span id="line-300">        <span class="n">x</span>
-</span><span id="line-301">        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="s2">"is:issue"</span><span class="p">,</span> <span class="n">status_query</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">statuses</span><span class="o">=</span><span class="n">statuses</span><span class="p">),</span> <span class="n">extra_query</span><span class="p">)</span>
-</span><span id="line-302">        <span class="k">if</span> <span class="n">x</span>
-</span><span id="line-303">    <span class="p">)</span>
-</span><span id="line-304">    <span class="n">limit</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="n">SEARCH_RESULT_CAP</span><span class="p">)</span>
-</span><span id="line-305">    <span class="n">per_page</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">limit</span><span class="p">))</span>
-</span><span id="line-306">    <span class="n">seen</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-307">    <span class="n">page</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span id="line-308">    <span class="k">while</span> <span class="n">seen</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="p">:</span>
-</span><span id="line-309">        <span class="n">out</span> <span class="o">=</span> <span class="n">gh_api</span><span class="p">(</span>
-</span><span id="line-310">            <span class="s2">"search/issues"</span><span class="p">,</span>
-</span><span id="line-311">            <span class="n">params</span><span class="o">=</span><span class="p">{</span>
-</span><span id="line-312">                <span class="s2">"q"</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
-</span><span id="line-313">                <span class="s2">"sort"</span><span class="p">:</span> <span class="s2">"updated"</span><span class="p">,</span>
-</span><span id="line-314">                <span class="s2">"order"</span><span class="p">:</span> <span class="s2">"desc"</span><span class="p">,</span>
-</span><span id="line-315">                <span class="s2">"per_page"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">per_page</span><span class="p">),</span>
-</span><span id="line-316">                <span class="s2">"page"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">page</span><span class="p">),</span>
-</span><span id="line-317">            <span class="p">},</span>
-</span><span id="line-318">        <span class="p">)</span>
-</span><span id="line-319">        <span class="n">items</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="p">[])</span>
-</span><span id="line-320">        <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-</span><span id="line-321">            <span class="k">yield</span> <span class="p">{</span>
-</span><span id="line-322">                <span class="s2">"repo"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"repository_url"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/repos/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
-</span><span id="line-323">                <span class="s2">"number"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"number"</span><span class="p">],</span>
-</span><span id="line-324">                <span class="s2">"title"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span>
-</span><span id="line-325">                <span class="s2">"url"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"html_url"</span><span class="p">],</span>
-</span><span id="line-326">                <span class="s2">"status"</span><span class="p">:</span> <span class="n">status_name</span><span class="p">(</span><span class="n">it</span><span class="p">),</span>
-</span><span id="line-327">                <span class="s2">"state"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"state"</span><span class="p">],</span>
-</span><span id="line-328">                <span class="s2">"updated_at"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"updated_at"</span><span class="p">],</span>
-</span><span id="line-329">                <span class="s2">"assignees"</span><span class="p">:</span> <span class="p">[</span><span class="n">a</span><span class="p">[</span><span class="s2">"login"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">it</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"assignees"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]],</span>
-</span><span id="line-330">                <span class="s2">"labels"</span><span class="p">:</span> <span class="p">[</span><span class="n">l</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">it</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"labels"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]],</span>
-</span><span id="line-331">            <span class="p">}</span>
-</span><span id="line-332">            <span class="n">seen</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-333">            <span class="k">if</span> <span class="n">seen</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
-</span><span id="line-334">                <span class="k">return</span>
-</span><span id="line-335">        <span class="n">total</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"total_count"</span><span class="p">)</span>
-</span><span id="line-336">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">per_page</span> <span class="ow">or</span> <span class="p">(</span><span class="n">total</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">seen</span> <span class="o">&gt;=</span> <span class="n">total</span><span class="p">):</span>
-</span><span id="line-337">            <span class="k">return</span>
-</span><span id="line-338">        <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span></div>
+</span><span id="line-301">        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span id="line-302">            <span class="n">scope</span><span class="p">,</span>
+</span><span id="line-303">            <span class="s2">"is:issue"</span><span class="p">,</span>
+</span><span id="line-304">            <span class="n">status_query</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">statuses</span><span class="o">=</span><span class="n">statuses</span><span class="p">),</span>
+</span><span id="line-305">            <span class="n">extra_query</span><span class="p">,</span>
+</span><span id="line-306">        <span class="p">)</span>
+</span><span id="line-307">        <span class="k">if</span> <span class="n">x</span>
+</span><span id="line-308">    <span class="p">)</span>
+</span><span id="line-309">    <span class="n">limit</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="n">SEARCH_RESULT_CAP</span><span class="p">)</span>
+</span><span id="line-310">    <span class="n">per_page</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">limit</span><span class="p">))</span>
+</span><span id="line-311">    <span class="n">seen</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-312">    <span class="n">page</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="line-313">    <span class="k">while</span> <span class="n">seen</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="p">:</span>
+</span><span id="line-314">        <span class="n">out</span> <span class="o">=</span> <span class="n">gh_api</span><span class="p">(</span>
+</span><span id="line-315">            <span class="s2">"search/issues"</span><span class="p">,</span>
+</span><span id="line-316">            <span class="n">params</span><span class="o">=</span><span class="p">{</span>
+</span><span id="line-317">                <span class="s2">"q"</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
+</span><span id="line-318">                <span class="s2">"sort"</span><span class="p">:</span> <span class="s2">"updated"</span><span class="p">,</span>
+</span><span id="line-319">                <span class="s2">"order"</span><span class="p">:</span> <span class="s2">"desc"</span><span class="p">,</span>
+</span><span id="line-320">                <span class="s2">"per_page"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">per_page</span><span class="p">),</span>
+</span><span id="line-321">                <span class="s2">"page"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">page</span><span class="p">),</span>
+</span><span id="line-322">            <span class="p">},</span>
+</span><span id="line-323">        <span class="p">)</span>
+</span><span id="line-324">        <span class="n">items</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="p">[])</span>
+</span><span id="line-325">        <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+</span><span id="line-326">            <span class="k">yield</span> <span class="p">{</span>
+</span><span id="line-327">                <span class="s2">"repo"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"repository_url"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/repos/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+</span><span id="line-328">                <span class="s2">"number"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"number"</span><span class="p">],</span>
+</span><span id="line-329">                <span class="s2">"title"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span>
+</span><span id="line-330">                <span class="s2">"url"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"html_url"</span><span class="p">],</span>
+</span><span id="line-331">                <span class="s2">"status"</span><span class="p">:</span> <span class="n">status_name</span><span class="p">(</span><span class="n">it</span><span class="p">),</span>
+</span><span id="line-332">                <span class="s2">"state"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"state"</span><span class="p">],</span>
+</span><span id="line-333">                <span class="s2">"updated_at"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"updated_at"</span><span class="p">],</span>
+</span><span id="line-334">                <span class="s2">"assignees"</span><span class="p">:</span> <span class="p">[</span><span class="n">a</span><span class="p">[</span><span class="s2">"login"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">it</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"assignees"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]],</span>
+</span><span id="line-335">                <span class="s2">"labels"</span><span class="p">:</span> <span class="p">[</span><span class="n">l</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">it</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"labels"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]],</span>
+</span><span id="line-336">            <span class="p">}</span>
+</span><span id="line-337">            <span class="n">seen</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-338">            <span class="k">if</span> <span class="n">seen</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+</span><span id="line-339">                <span class="k">return</span>
+</span><span id="line-340">        <span class="n">total</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"total_count"</span><span class="p">)</span>
+</span><span id="line-341">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">per_page</span> <span class="ow">or</span> <span class="p">(</span><span class="n">total</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">seen</span> <span class="o">&gt;=</span> <span class="n">total</span><span class="p">):</span>
+</span><span id="line-342">            <span class="k">return</span>
+</span><span id="line-343">        <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -551,7 +556,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=4fa33042"></script>
+    <script src="../../_static/documentation_options.js?v=785bba28"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

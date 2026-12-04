@@ -1,4 +1,4 @@
-> built 2026-11-26 12:50 UTC from ce4175e (main) · ge 0.1.25. Details: build_info.json
+> built 2026-12-04 19:52 UTC from 1d9b981 (main) · ge 0.1.26. Details: build_info.json
 
 # index.html.md
 
@@ -2142,16 +2142,18 @@ Replace media URLs in markdown with local file paths.
 
 # About this build
 
-This documentation was built on **2026-11-26 12:50 UTC** from commit <a href="https://github.com/addaix/ge/commit/ce4175e359cd6775e0acb117eaa46a9223a10939"><code>ce4175e</code></a> on branch <code>main</code>, for **ge 0.1.25** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 19:52 UTC** from commit <a href="https://github.com/addaix/ge/commit/1d9b9810d4ce1b1076a535f42a0c0236a5c630f2"><code>1d9b981</code></a> on branch <code>main</code>, for **ge 0.1.26** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.26) is behind the latest release on PyPI (0.1.27): `pip install ge` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/ce4175e359cd6775e0acb117eaa46a9223a10939"><code>ce4175e359cd6775e0acb117eaa46a9223a10939</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/1d9b9810d4ce1b1076a535f42a0c0236a5c630f2"><code>1d9b9810d4ce1b1076a535f42a0c0236a5c630f2</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -2162,15 +2164,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/45823136410">45823136410</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/47412609277">47412609277</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>ce4175e359cd6775e0acb117eaa46a9223a10939</code> (in the history of the built commit) |
+| Event commit | <code>1d9b9810d4ce1b1076a535f42a0c0236a5c630f2</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2189,14 +2191,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.25/">0.1.25</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ge/0.1.27/">0.1.27</a>, newer than the documented version (0.1.26).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout ce4175e359cd6775e0acb117eaa46a9223a10939
-pip install "epythet==0.2.25"
+git checkout 1d9b9810d4ce1b1076a535f42a0c0236a5c630f2
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
