@@ -40,11 +40,16 @@ class TestSettings:
         with pytest.raises(ValueError, match="relayed, ai"):
             pv.sign("b", post_class="human", settings=FOOTER)
 
+    def test_token_mode_without_a_token_fails_when_resolved(self):
+        with pytest.raises(EnvironmentError, match=pv.TOKEN_ENV):
+            pv.resolve_settings(TOKEN, environ={})
+        assert pv.resolve_settings(TOKEN, environ={pv.TOKEN_ENV: "t"}) is TOKEN
+
 
 class TestSign:
-    def test_footer_adds_the_footer_and_the_marker(self):
+    def test_footer_signature_is_marker_then_footer(self):
         out = pv.sign("Squash or rebase?\n", settings=FOOTER)
-        assert out == f"Squash or rebase?\n\n{pv.DEFAULT_FOOTER}\n{pv.AI_MARKER}"
+        assert out == f"Squash or rebase?\n\n{pv.AI_MARKER}\n{pv.DEFAULT_FOOTER}"
 
     def test_token_mode_adds_only_the_invisible_marker(self):
         assert pv.sign("b", settings=TOKEN) == f"b\n\n{pv.AI_MARKER}"
@@ -57,22 +62,26 @@ class TestSign:
         once = pv.sign("b", settings=FOOTER)
         assert pv.sign(once, settings=FOOTER) == once
 
+    def test_a_body_quoting_a_signed_post_is_still_signed(self):
+        quoted = f"> earlier\n> {pv.AI_MARKER}\n\nMy own words.\nMore."
+        assert not pv.is_ai_post(quoted)
+        assert pv.is_ai_post(pv.sign(quoted, settings=FOOTER))
+
     def test_unsign_round_trips(self):
         for s in (FOOTER, TOKEN):
             assert pv.unsign(pv.sign("a\n\nb", settings=s)) == "a\n\nb"
         assert pv.unsign("plain") == "plain"
 
-    def test_custom_footer(self):
-        s = ProvenanceSettings(mode="footer", footer="-- the bot")
-        signed = pv.sign("b", settings=s)
-        assert signed.startswith("b\n\n-- the bot\n")
-        assert pv.unsign(signed, settings=s) == "b"
+    def test_unsign_survives_a_changed_footer(self):
+        old = pv.sign("b", settings=ProvenanceSettings(mode="footer", footer="-- v1"))
+        assert pv.unsign(old) == "b"
 
 
 class TestGhEnv:
-    def test_token_mode_sets_gh_token_from_the_ai_token(self):
+    def test_token_mode_sets_both_gh_token_variables(self):
         env = pv.gh_env(settings=TOKEN, environ={"PATH": "/bin", pv.TOKEN_ENV: " t0k "})
-        assert env == {"PATH": "/bin", pv.TOKEN_ENV: " t0k ", "GH_TOKEN": "t0k"}
+        assert env["GH_TOKEN"] == env["GH_ENTERPRISE_TOKEN"] == "t0k"
+        assert env["PATH"] == "/bin"
 
     def test_token_mode_without_a_token_says_where_to_put_it(self):
         with pytest.raises(EnvironmentError, match=pv.TOKEN_ENV):
@@ -100,10 +109,10 @@ class TestUtilEnv:
         util.gh_api("x")
         assert all("env" not in kw for kw in seen)
 
-    def test_env_reaches_gh(self, monkeypatch):
+    def test_process_env_reaches_gh(self, monkeypatch):
         seen = self._capture(monkeypatch, '{"data": {}}')
-        util.gh_graphql("q", env={"GH_TOKEN": "t"})
-        util.gh_api("x", env={"GH_TOKEN": "t"})
+        util.gh_graphql("q", process_env={"GH_TOKEN": "t"})
+        util.gh_api("x", process_env={"GH_TOKEN": "t"})
         assert [kw["env"] for kw in seen] == [{"GH_TOKEN": "t"}] * 2
 
 
@@ -111,8 +120,8 @@ class _FakeGh:
     def __init__(self):
         self.calls = []
 
-    def __call__(self, query, *, env=None, **variables):
-        self.calls.append((query, variables, env))
+    def __call__(self, query, *, process_env=None, **variables):
+        self.calls.append((query, variables, process_env))
         if "discussionCategories" in query:
             return {
                 "repository": {
@@ -137,14 +146,17 @@ class _FakeGh:
             }
         raise AssertionError(query[:60])
 
+    def posted(self):
+        return [c for c in self.calls if "createDiscussion" in c[0]][0]
 
-class TestQa:
+
+class TestQaPosting:
     def test_ask_signs_the_question_in_footer_mode(self, mode, monkeypatch):
         mode("footer")
         fake = _FakeGh()
         monkeypatch.setattr(qa, "gh_graphql", fake)
         qa.ask("o/r", "t", "Which?", reuse=False)
-        (_, variables, env) = [c for c in fake.calls if "createDiscussion" in c[0]][0]
+        (_, variables, env) = fake.posted()
         assert pv.is_ai_post(variables["body"])
         assert env is None
 
@@ -153,33 +165,83 @@ class TestQa:
         fake = _FakeGh()
         monkeypatch.setattr(qa, "gh_graphql", fake)
         qa.ask("o/r", "t", "Which?", reuse=False)
-        (_, _, env) = [c for c in fake.calls if "createDiscussion" in c[0]][0]
-        assert env["GH_TOKEN"] == "t0k"
+        assert fake.posted()[2]["GH_TOKEN"] == "t0k"
+
+    def test_reads_before_posting_use_the_operator_login(self, mode, monkeypatch):
+        mode("token", token="t0k")
+        fake = _FakeGh()
+        monkeypatch.setattr(qa, "gh_graphql", fake)
+        qa.ask("o/r", "t", "Which?", reuse=False)
+        reads = [c for c in fake.calls if "createDiscussion" not in c[0]]
+        assert reads and all(env is None for _, _, env in reads)
+
+    def test_injected_settings_win_over_the_environment(self, mode, monkeypatch):
+        mode("token")  # no token: resolving the environment would fail
+        fake = _FakeGh()
+        monkeypatch.setattr(qa, "gh_graphql", fake)
+        qa.ask("o/r", "t", "Which?", reuse=False, provenance=FOOTER)
+        assert pv.is_ai_post(fake.posted()[1]["body"])
+
+    def test_token_mode_without_a_token_fails_before_any_call(self, mode, monkeypatch):
+        mode("token")
+        fake = _FakeGh()
+        monkeypatch.setattr(qa, "gh_graphql", fake)
+        with pytest.raises(EnvironmentError):
+            qa.ask("o/r", "t", "Which?")
+        assert fake.calls == []
 
     def test_default_mode_posts_exactly_as_before(self, mode, monkeypatch):
         fake = _FakeGh()
         monkeypatch.setattr(qa, "gh_graphql", fake)
         qa.ask("o/r", "t", "Which?", mention=["ana"], reuse=False)
-        (_, variables, env) = [c for c in fake.calls if "createDiscussion" in c[0]][0]
+        (_, variables, env) = fake.posted()
         assert (variables["body"], env) == ("For @ana:\n\nWhich?", None)
 
-    def test_signed_posts_never_answer_so_asking_yourself_works(self):
-        """One account for agent and operator: the footer tells them apart."""
-        question = {"author": {"login": "me"}}
-        mine = {"author": {"login": "me"}, "authorAssociation": "OWNER", "body": "x"}
-        agent = {
-            "author": {"login": "bot"},
-            "authorAssociation": "MEMBER",
-            "body": pv.sign("Adding context.", settings=FOOTER),
+
+def _c(login, body, when, assoc="OWNER"):
+    return {
+        "author": {"login": login},
+        "authorAssociation": assoc,
+        "createdAt": when,
+        "body": body,
+    }
+
+
+class TestQaAnswers:
+    def test_one_account_footer_mode_the_operators_plain_reply_is_the_answer(self):
+        """Agent and operator post as `me`: the signature tells them apart."""
+        question = {
+            "author": {"login": "me"},
+            "body": pv.sign("Squash or rebase?", settings=FOOTER),
+            "comments": {
+                "nodes": [
+                    _c("me", pv.sign("Adding context.", settings=FOOTER), "1"),
+                    _c("me", "Rebase.", "2"),
+                ]
+            },
         }
-        person = {
-            "author": {"login": "ana"},
-            "authorAssociation": "MEMBER",
-            "body": "B.",
+        answer = qa.find_answer(question)
+        assert (answer["author"], answer["body"]) == ("me", "Rebase.")
+
+    def test_one_account_the_agents_follow_up_hands_the_ball_back(self):
+        question = {
+            "author": {"login": "me"},
+            "body": pv.sign("Squash or rebase?", settings=FOOTER),
+            "comments": {
+                "nodes": [
+                    _c("me", "Which version?", "1"),
+                    _c("me", pv.sign("The 2.x line.", settings=FOOTER), "2"),
+                ]
+            },
         }
-        assert not qa.collaborator_reply(mine, question)
-        assert not qa.collaborator_reply(agent, question)
-        assert qa.collaborator_reply(person, question)
+        assert qa.question_status(question) == "unanswered"
+
+    def test_an_unsigned_question_keeps_the_login_rule(self):
+        """Default mode: a marker typed into a reply changes nothing."""
+        question = {"author": {"login": "bot"}, "body": "Squash or rebase?"}
+        spoof = _c("ana", f"Rebase.\n\n{pv.AI_MARKER}", "1", assoc="MEMBER")
+        assert qa.collaborator_reply(spoof, question)
+        assert not qa.collaborator_reply(_c("bot", "x", "1"), question)
 
 
 class TestDecisionLog:
@@ -202,7 +264,7 @@ class TestDecisionLog:
         summary, rationale, meta = memory._parse_decision_body(posted["body"])
         assert (summary, rationale, meta) == ("Try X", "because Y", {"k": 1})
 
-    def test_post_issue_comment_runs_gh_with_the_ai_token(self, mode, monkeypatch):
+    def test_token_mode_posts_with_the_ai_token(self, mode, monkeypatch, tmp_path):
         from ge import memory
 
         mode("token", token="t0k")
@@ -214,5 +276,32 @@ class TestDecisionLog:
 
         monkeypatch.setattr(memory, "_check_gh", lambda: None)
         monkeypatch.setattr(memory.subprocess, "run", fake_run)
-        memory._post_issue_comment("o/r", 1, "b")
+        memory.DecisionLog("o/r", 1, cache_dir=tmp_path).append("Try X")
         assert seen["env"]["GH_TOKEN"] == "t0k"
+
+    def test_a_bad_setting_fails_when_the_log_is_made(self, mode, tmp_path):
+        """run.py swallows errors from append; the log's constructor is not inside that."""
+        from ge import memory
+
+        mode("token")
+        with pytest.raises(EnvironmentError):
+            memory.DecisionLog("o/r", 1, cache_dir=tmp_path)
+        mode("bot")
+        with pytest.raises(ValueError):
+            memory.DecisionLog("o/r", 1, cache_dir=tmp_path)
+
+    def test_the_generic_comment_helper_posts_as_the_operator_by_default(
+        self, monkeypatch
+    ):
+        from ge import memory
+
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen.update(kwargs)
+            return subprocess.CompletedProcess(cmd, 0, "{}", "")
+
+        monkeypatch.setattr(memory, "_check_gh", lambda: None)
+        monkeypatch.setattr(memory.subprocess, "run", fake_run)
+        memory._post_issue_comment("o/r", 1, "b")
+        assert "env" not in seen

@@ -40,14 +40,14 @@ def gh_api(
     paginate=False,
     raw=False,
     body=None,
-    env=None,
+    process_env=None,
 ):
     """Call the GitHub REST API via gh CLI.
 
     *params* are sent as string fields (``-f``); *body*, a JSON-serialisable
     mapping, is sent as the request body instead, for lists and integers
-    (labels, ids). *env*, when given, is the environment ``gh`` runs with (see
-    :func:`ge.provenance.gh_env`).
+    (labels, ids). *process_env*, when given, is the environment ``gh`` runs with
+    (see :func:`ge.provenance.gh_env`).
 
     >>> # gh_api('repos/octocat/Hello-World/issues/1')
     >>> # gh_api('repos/o/r/issues', method='POST', body={'title': 't', 'labels': ['bug']})
@@ -69,7 +69,7 @@ def gh_api(
         cmd.extend(["--input", "-"])
         stdin = json.dumps(body)
     result = subprocess.run(
-        cmd, capture_output=True, text=True, input=stdin, **_env_kwargs(env)
+        cmd, capture_output=True, text=True, input=stdin, **_env_kwargs(process_env)
     )
     if result.returncode != 0:
         detail = " ".join(
@@ -111,7 +111,7 @@ def _env_kwargs(env):
     return {} if env is None else {"env": env}
 
 
-def gh_graphql(query, *, env=None, **variables):
+def gh_graphql(query, *, process_env=None, **variables):
     """Run a GraphQL query or mutation via ``gh api graphql``; return its ``data``.
 
     Variables are sent in a JSON body, so integers, lists and nulls keep their
@@ -119,7 +119,8 @@ def gh_graphql(query, *, env=None, **variables):
     (:class:`GraphQLNotFound` when everything missing was simply not found), so a
     partial answer is never mistaken for a whole one. ``gh`` exits non-zero on
     such a reply; its JSON is still read, so the error says what GitHub said.
-    *env* is the environment ``gh`` runs with (reserved: not a GraphQL variable).
+    *process_env* is the environment ``gh`` runs with (so no GraphQL variable may
+    be called ``process_env``).
 
     >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
     """
@@ -129,7 +130,7 @@ def gh_graphql(query, *, env=None, **variables):
         capture_output=True,
         text=True,
         input=json.dumps({"query": query, "variables": variables}),
-        **_env_kwargs(env),
+        **_env_kwargs(process_env),
     )
     try:
         out = json.loads(result.stdout)

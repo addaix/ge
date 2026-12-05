@@ -94,9 +94,9 @@ ge's posts are of two classes. A *relayed* post is the operator's work, directed
 |---|---|
 | `operator` (default) | posted by the `gh` account, as written: ge's behaviour before the setting existed |
 | `footer` | posted by the `gh` account with an attribution footer, so readers, and `ge.qa`, can tell the agent's posts from the operator's on one account |
-| `token` | posted with the token in `GE_AI_GH_TOKEN`: a second account, or a GitHub App installation token (the app is then the author) |
+| `token` | posted with the token in `GE_AI_GH_TOKEN`: a second account's token, or a GitHub App installation token (the app is then the author; such a token expires after an hour, so it suits short runs) |
 
-In `footer` and `token` modes an AI post also carries an invisible `<!-- ge:ai-post -->` marker; `ge.qa` never takes a marked post as an answer, which is what makes a question the agent asks the operator, from the operator's own account, answerable by a plain reply. Python: `ge.provenance.sign`, `gh_env`, `is_ai_post`, `ProvenanceSettings`.
+In `footer` and `token` modes an AI post ends with a signature that starts with an invisible `<!-- ge:ai-post -->` marker. For a question posted that way, `ge.qa` tells the agent's posts from people's by that signature rather than by login, so when the agent asks the operator from the operator's own account, the operator's plain reply is the answer. A bad setting (an unknown mode, `token` without a token) fails when a `DecisionLog` is made or a question is asked, before anything is posted. Python: `ge.provenance.ProvenanceSettings`, passed as `provenance=` to `qa.ask`, `qa.close` and `DecisionLog`, or read from the environment.
 
 ## Autonomous execution
 
