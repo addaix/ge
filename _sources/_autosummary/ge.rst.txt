@@ -54,6 +54,7 @@
    :toctree:
    :recursive:
 
+   qa
    analysis
    batch
    context

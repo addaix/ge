@@ -35,7 +35,7 @@
 <link href="../_static/epythet.css?v=8f9630b7" rel="stylesheet" type="text/css"/>
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
-<link href="ge.analysis.html" rel="next" title="ge.analysis"/>
+<link href="ge.qa.html" rel="next" title="ge.qa"/>
 <link href="../api.html" rel="prev" title="API reference"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
@@ -84,6 +84,7 @@
 <ul class="current">
 <li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="../api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul class="current" x-show="expanded">
 <li class="toctree-l2 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="current reference internal expandable" href="#">ge<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="ge.qa.html">ge.qa</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.analysis.html">ge.analysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.batch.html">ge.batch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.context.html">ge.context</a></li>
@@ -779,31 +780,34 @@ left untouched.</p>
 <p class="rubric">Modules</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="ge.analysis.html#module-ge.analysis" title="ge.analysis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">analysis</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ge.qa.html#module-ge.qa" title="ge.qa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">qa</span></code></a></p></td>
+<td><p>Q&amp;A via GitHub Discussions: ask a collaborator a question, then act on the answer.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="ge.analysis.html#module-ge.analysis" title="ge.analysis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">analysis</span></code></a></p></td>
 <td><p>Issue and PR analysis: staleness, relevance, and state assessment.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ge.batch.html#module-ge.batch" title="ge.batch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">batch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ge.batch.html#module-ge.batch" title="ge.batch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">batch</span></code></a></p></td>
 <td><p>File a batch of related issues: dependency order, cross-references, <code class="docutils literal notranslate"><span class="pre">blocked_by</span></code> edges.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ge.context.html#module-ge.context" title="ge.context"><code class="xref py py-obj docutils literal notranslate"><span class="pre">context</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ge.context.html#module-ge.context" title="ge.context"><code class="xref py py-obj docutils literal notranslate"><span class="pre">context</span></code></a></p></td>
 <td><p>Context assembly and rendering.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ge.github.html#module-ge.github" title="ge.github"><code class="xref py py-obj docutils literal notranslate"><span class="pre">github</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ge.github.html#module-ge.github" title="ge.github"><code class="xref py py-obj docutils literal notranslate"><span class="pre">github</span></code></a></p></td>
 <td><p>GitHub data fetching via gh CLI.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ge.media.html#module-ge.media" title="ge.media"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ge.media.html#module-ge.media" title="ge.media"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media</span></code></a></p></td>
 <td><p>Media download and video frame extraction.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ge.memory.html#module-ge.memory" title="ge.memory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ge.memory.html#module-ge.memory" title="ge.memory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory</span></code></a></p></td>
 <td><p>GitHub-backed durable memory for autonomous agent execution.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ge.run.html#module-ge.run" title="ge.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ge.run.html#module-ge.run" title="ge.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a></p></td>
 <td><p>Autonomous-execution runner — Layer 3.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ge.status.html#module-ge.status" title="ge.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ge.status.html#module-ge.status" title="ge.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a></p></td>
 <td><p>GitHub's native issue statuses: read, set and search them.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ge.util.html#module-ge.util" title="ge.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ge.util.html#module-ge.util" title="ge.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.</p></td>
 </tr>
 </tbody>
@@ -867,7 +871,7 @@ left untouched.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=785bba28"></script>
+<script src="../_static/documentation_options.js?v=dc233e31"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

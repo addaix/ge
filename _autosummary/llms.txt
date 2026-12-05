@@ -6,6 +6,7 @@
 ## Pages in this subsection
 
 - [ge](ge.html.md): ge: GitHub Engineering tools for AI agents.
+- [ge.qa](ge.qa.html.md): Q&amp;A via GitHub Discussions: ask a collaborator a question, then act on the answer.
 - [ge.analysis](ge.analysis.html.md): Issue and PR analysis: staleness, relevance, and state assessment.
 - [ge.batch](ge.batch.html.md): File a batch of related issues: dependency order, cross-references, &#96;blocked_by&#96; edges.
 - [ge.context](ge.context.html.md): Context assembly and rendering.

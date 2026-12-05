@@ -1,0 +1,39 @@
+ge.qa
+=====
+
+.. automodule:: ge.qa
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DEFAULT_CATEGORY
+      TRUSTED_ASSOCIATIONS
+      DEFAULT_COMMENT_WINDOW
+      DEFAULT_REPLY_WINDOW
+      DEFAULT_LIMIT
+      CLOSE_REASONS
+      QUESTION_STATUSES
+      AcceptReply
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      answer
+      answered
+      ask
+      close
+      collaborator_reply
+      find_answer
+      mention_line
+      question
+      question_body
+      question_category
+      question_status
+      questions
+      replies_from
+      thread
+      unanswered
+   

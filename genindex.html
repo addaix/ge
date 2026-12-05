@@ -114,6 +114,7 @@
   <ul>
 <li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="_autosummary/ge.html">ge</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.qa.html">ge.qa</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.analysis.html">ge.analysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.batch.html">ge.batch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.context.html">ge.context</a></li>
@@ -171,6 +172,8 @@
   <h2 id="A">A</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.AcceptReply">AcceptReply (in module ge.qa)</a>
+</li>
       <li><a href="_autosummary/ge.batch.html#ge.batch.ADOPT_PAGES">ADOPT_PAGES (in module ge.batch)</a>
 </li>
       <li><a href="_autosummary/ge.html#ge.analyze_issue">analyze_issue() (in module ge)</a>
@@ -185,8 +188,12 @@
         <li><a href="_autosummary/ge.analysis.html#ge.analysis.analyze_pr">(in module ge.analysis)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.answer">answer() (in module ge.qa)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.answered">answered() (in module ge.qa)</a>
+</li>
       <li><a href="_autosummary/ge.html#ge.DecisionLog.append">append() (ge.DecisionLog method)</a>
 
       <ul style="list-style-type:none">
@@ -198,6 +205,8 @@
 </li>
       </ul></li>
       <li><a href="_autosummary/ge.run.html#ge.run.SessionScope.as_dict">as_dict() (ge.run.SessionScope method)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.ask">ask() (in module ge.qa)</a>
 </li>
   </ul></td>
   </tr>
@@ -225,11 +234,17 @@
         <li><a href="_autosummary/ge.memory.html#ge.memory.check_requirements">(in module ge.memory)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.status.html#ge.status.CLAIM_CATEGORY">CLAIM_CATEGORY (in module ge.status)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.run.html#ge.run.SessionScope.cli_args">cli_args() (ge.run.SessionScope method)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.close">close() (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.CLOSE_REASONS">CLOSE_REASONS (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.collaborator_reply">collaborator_reply() (in module ge.qa)</a>
 </li>
       <li><a href="_autosummary/ge.html#ge.copy_images_to_clipboard">copy_images_to_clipboard() (in module ge)</a>
 
@@ -256,11 +271,19 @@
         <li><a href="_autosummary/ge.memory.html#ge.memory.DecisionLog">(class in ge.memory)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.DEFAULT_CATEGORY">DEFAULT_CATEGORY (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.DEFAULT_COMMENT_WINDOW">DEFAULT_COMMENT_WINDOW (in module ge.qa)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.DEFAULT_LIMIT">DEFAULT_LIMIT (in module ge.qa)</a>
+</li>
       <li><a href="_autosummary/ge.util.html#ge.util.default_output_dir">default_output_dir() (in module ge.util)</a>
 </li>
       <li><a href="_autosummary/ge.batch.html#ge.batch.DEFAULT_PAUSE">DEFAULT_PAUSE (in module ge.batch)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.DEFAULT_REPLY_WINDOW">DEFAULT_REPLY_WINDOW (in module ge.qa)</a>
 </li>
       <li><a href="_autosummary/ge.html#ge.describe_images">describe_images() (in module ge)</a>
 
@@ -299,6 +322,8 @@
   <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.batch.html#ge.batch.file_issues">file_issues() (in module ge.batch)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.find_answer">find_answer() (in module ge.qa)</a>
 </li>
       <li><a href="_autosummary/ge.html#ge.find_related_commits">find_related_commits() (in module ge)</a>
 
@@ -371,6 +396,13 @@
 </li>
       </ul></li>
       <li>
+    ge.qa
+
+      <ul style="list-style-type:none">
+        <li><a href="_autosummary/ge.qa.html#module-ge.qa">module</a>
+</li>
+      </ul></li>
+      <li>
     ge.run
 
       <ul style="list-style-type:none">
@@ -391,14 +423,14 @@
         <li><a href="_autosummary/ge.util.html#module-ge.util">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.html#ge.get_comments">get_comments() (in module ge)</a>
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/ge.github.html#ge.github.get_comments">(in module ge.github)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.github.html#ge.github.get_commit_status">get_commit_status() (in module ge.github)</a>
 </li>
       <li><a href="_autosummary/ge.github.html#ge.github.get_default_branch">get_default_branch() (in module ge.github)</a>
@@ -441,12 +473,18 @@
 </li>
       <li><a href="_autosummary/ge.util.html#ge.util.gh_auth_token">gh_auth_token() (in module ge.util)</a>
 </li>
+      <li><a href="_autosummary/ge.util.html#ge.util.gh_graphql">gh_graphql() (in module ge.util)</a>
+</li>
       <li><a href="_autosummary/ge.html#ge.github_memory">github_memory() (in module ge)</a>
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/ge.memory.html#ge.memory.github_memory">(in module ge.memory)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/ge.util.html#ge.util.GraphQLError">GraphQLError</a>
+</li>
+      <li><a href="_autosummary/ge.util.html#ge.util.GraphQLNotFound">GraphQLNotFound</a>
+</li>
   </ul></td>
   </tr>
       </table>
@@ -514,6 +552,8 @@
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.batch.html#ge.batch.marker">marker() (in module ge.batch)</a>
 </li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.mention_line">mention_line() (in module ge.qa)</a>
+</li>
       <li><a href="_autosummary/ge.github.html#ge.github.mentions_issue">mentions_issue() (in module ge.github)</a>
 </li>
       <li>
@@ -533,6 +573,8 @@
         <li><a href="_autosummary/ge.media.html#module-ge.media">ge.media</a>
 </li>
         <li><a href="_autosummary/ge.memory.html#module-ge.memory">ge.memory</a>
+</li>
+        <li><a href="_autosummary/ge.qa.html#module-ge.qa">ge.qa</a>
 </li>
         <li><a href="_autosummary/ge.run.html#module-ge.run">ge.run</a>
 </li>
@@ -613,6 +655,27 @@
   </tr>
       </table>
   
+  <h2 id="Q">Q</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.question">question() (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.question_body">question_body() (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.question_category">question_category() (in module ge.qa)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.question_status">question_status() (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.QUESTION_STATUSES">QUESTION_STATUSES (in module ge.qa)</a>
+</li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.questions">questions() (in module ge.qa)</a>
+</li>
+  </ul></td>
+  </tr>
+      </table>
+  
   <h2 id="R">R</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
@@ -626,14 +689,16 @@
 </li>
       <li><a href="_autosummary/ge.context.html#ge.context.render_pr_context">render_pr_context() (in module ge.context)</a>
 </li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.replies_from">replies_from() (in module ge.qa)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.html#ge.resolve_target">resolve_target() (in module ge)</a>
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/ge.util.html#ge.util.resolve_target">(in module ge.util)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.util.html#ge.util.rewrite_media_refs">rewrite_media_refs() (in module ge.util)</a>
 </li>
       <li><a href="_autosummary/ge.html#ge.RoadmapStore">RoadmapStore (class in ge)</a>
@@ -694,6 +759,8 @@
         <li><a href="_autosummary/ge.memory.html#ge.memory.TaskState">(class in ge.memory)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.thread">thread() (in module ge.qa)</a>
+</li>
       <li><a href="_autosummary/ge.html#ge.TriageBacklog">TriageBacklog (class in ge)</a>
 
       <ul style="list-style-type:none">
@@ -714,12 +781,18 @@
         <li><a href="_autosummary/ge.memory.html#ge.memory.TriageVerdict">(class in ge.memory)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/ge.qa.html#ge.qa.TRUSTED_ASSOCIATIONS">TRUSTED_ASSOCIATIONS (in module ge.qa)</a>
+</li>
   </ul></td>
   </tr>
       </table>
   
   <h2 id="U">U</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/ge.qa.html#ge.qa.unanswered">unanswered() (in module ge.qa)</a>
+</li>
+  </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/ge.html#ge.uninstall_skills">uninstall_skills() (in module ge)</a>
 </li>
@@ -740,7 +813,7 @@
 </div></div>
 <aside id="right-sidebar" class="hidden text-sm xl:block">
 <div class="sticky top-16 -mt-10 max-h-[calc(var(--vh)-4rem)] overflow-y-auto pt-6 space-y-2">
-<a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#A">A</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#B">B</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#C">C</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#D">D</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#E">E</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#F">F</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#G">G</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#H">H</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#I">I</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#K">K</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#L">L</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#M">M</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#N">N</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#P">P</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#R">R</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#S">S</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#T">T</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#U">U</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#V">V</a>
+<a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#A">A</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#B">B</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#C">C</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#D">D</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#E">E</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#F">F</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#G">G</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#H">H</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#I">I</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#K">K</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#L">L</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#M">M</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#N">N</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#P">P</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#Q">Q</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#R">R</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#S">S</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#T">T</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#U">U</a><a class="pt-2 block text-muted-foreground no-underline transition-colors hover:text-foreground focus-visible:outline-offset-[-1px]" href="#V">V</a>
 </div>
 </aside>
           </main>
@@ -754,7 +827,7 @@
 </footer>
     </div>
     
-    <script src="_static/documentation_options.js?v=785bba28"></script>
+    <script src="_static/documentation_options.js?v=dc233e31"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>

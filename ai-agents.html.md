@@ -60,6 +60,16 @@ gh skill install addaix/ge ge-cross-repo-triage --agent claude-code
 
 Source: [`ge/data/skills/ge-cross-repo-triage`](https://github.com/addaix/ge/tree/HEAD/ge/data/skills/ge-cross-repo-triage) (bundled with the pip package).
 
+### `ge-qa`
+
+Use when an agent needs to ask a collaborator a question on GitHub and act on the answer later, durably and asynchronously: one Discussion per question in the repository’s Q&A category, then find the unanswered ones, detect the answer (marked, or a collaborator’s reply) and read it back. Triggers on ‘ask X on GitHub’, ‘open a question for’, ‘did anyone answer’, ‘check my open questions’, ‘what did they answer’.
+
+```bash
+gh skill install addaix/ge ge-qa --agent claude-code
+```
+
+Source: [`ge/data/skills/ge-qa`](https://github.com/addaix/ge/tree/HEAD/ge/data/skills/ge-qa) (bundled with the pip package).
+
 ### `ge-roadmap-execution`
 
 Execute a roadmap of tasks end-to-end using GitHub as durable memory. Use when launched against a roadmap issue (typically by `ge run-roadmap`) — take the next todo task, do it, verify it, mark it done, log decisions, and repeat. Survives context exhaustion because each work unit rehydrates from GitHub.

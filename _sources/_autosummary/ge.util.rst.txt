@@ -14,9 +14,17 @@ ge.util
       extract_media_urls
       gh_api
       gh_auth_token
+      gh_graphql
       parse_github_url
       parse_issue_url
       parse_repo_spec
       resolve_target
       rewrite_media_refs
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      GraphQLError
+      GraphQLNotFound
    

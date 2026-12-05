@@ -83,6 +83,7 @@
 <ul>
 <li class="toctree-l1" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
 <li class="toctree-l2" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="_autosummary/ge.html">ge<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.qa.html">ge.qa</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.analysis.html">ge.analysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.batch.html">ge.batch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.context.html">ge.context</a></li>
@@ -141,7 +142,7 @@
 <li><p><strong>Asks you</strong> before working on ambiguous or likely-resolved issues</p></li>
 <li><p><strong>Works on the issue</strong> — creates a branch, makes changes, submits a PR</p></li>
 </ol>
-<p>Seven skills are installed:</p>
+<p>Eight skills are installed:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Skill</p></th>
@@ -169,6 +170,9 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ge-write-issue</span></code></p></td>
 <td><p>Authoring issues/comments people read — layering, asking, assigning</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ge-qa</span></code></p></td>
+<td><p>Ask a collaborator a question as a Q&amp;A Discussion; find unanswered ones; read the answer back</p></td>
 </tr>
 </tbody>
 </table>
@@ -208,9 +212,26 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ge-write-issue</span></code></p></td>
 <td><p>Use when AUTHORING a GitHub issue, comment, or report that a human will read — especially a non-technical stakeholder or client. Covers layering detail with <code class="docutils literal notranslate"><span class="pre">&lt;details&gt;</span></code>, asking a question that gets answered, and assigning so someone is on the hook.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ge-qa</span></code></p></td>
+<td><p>Use when an agent needs to ask a collaborator a question on GitHub and act on the answer later: one Discussion per question in the Q&amp;A category, then find the unanswered ones, detect the answer and read it back.</p></td>
+</tr>
 </tbody>
 </table>
 </section>
+</section>
+<section id="q-a-via-discussions">
+<span id="qa-via-discussions"></span><h2>Q&amp;A via Discussions<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#q-a-via-discussions" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#q-a-via-discussions'">¶</a></h2>
+<p>An agent that needs a collaborator’s answer asks it as a Discussion in the repository’s Q&amp;A category, one Discussion per question, and reads the answer back on a later turn. The Q&amp;A format gives each question a status an agent can read (open or closed, and a marked answer), which one comment per question in a shared thread would not.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">ge</span><span class="w"> </span><span class="kn">import</span> <span class="n">qa</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">qa</span><span class="o">.</span><span class="n">ask</span><span class="p">(</span><span class="s2">"owner/repo"</span><span class="p">,</span> <span class="s2">"Squash or rebase for v2?"</span><span class="p">,</span> <span class="s2">"Context..."</span><span class="p">,</span> <span class="n">mention</span><span class="o">=</span><span class="p">[</span><span class="s2">"ana"</span><span class="p">])</span>
+</span><span id="line-4"><span class="p">[</span><span class="n">q</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">qa</span><span class="o">.</span><span class="n">unanswered</span><span class="p">(</span><span class="s2">"owner/repo"</span><span class="p">)]</span>
+</span><span id="line-5"><span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">qa</span><span class="o">.</span><span class="n">answered</span><span class="p">(</span><span class="s2">"owner/repo"</span><span class="p">):</span>  <span class="c1"># open, with an answer</span>
+</span><span id="line-6">    <span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">][</span><span class="s2">"body"</span><span class="p">])</span>
+</span><span id="line-7">    <span class="n">qa</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="s2">"owner/repo"</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="s2">"number"</span><span class="p">])</span>
+</span></code></pre></div>
+</div>
+<p>The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; <code class="docutils literal notranslate"><span class="pre">accept_reply=qa.replies_from("ana")</span></code> narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-ask</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-list</span> <span class="pre">[--status</span> <span class="pre">answered]</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-answer</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-close</span></code>.</p>
 </section>
 <section id="autonomous-execution">
 <h2>Autonomous execution<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#autonomous-execution" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#autonomous-execution'">¶</a></h2>
@@ -406,21 +427,23 @@
 </span><span id="line-10">├── run.py           # Autonomous runner: launches `claude` in a loop
 </span><span id="line-11">├── batch.py         # File a batch of related issues with dependency edges
 </span><span id="line-12">├── status.py        # GitHub's native issue statuses: read, set, search
-</span><span id="line-13">└── data/skills/     # Claude Code skills (symlinked by install-skills)
-</span><span id="line-14">    ├── ge/                     # Full workflow skill
-</span><span id="line-15">    ├── ge-analyze/             # Triage/staleness skill
-</span><span id="line-16">    ├── ge-context/             # Context preparation skill
-</span><span id="line-17">    ├── ge-autonomous-execution/  # Unattended-mode behaviour policy
-</span><span id="line-18">    ├── ge-roadmap-execution/     # Drive a roadmap issue end-to-end
-</span><span id="line-19">    ├── ge-cross-repo-triage/     # Multi-repo triage and resolution
-</span><span id="line-20">    └── ge-write-issue/           # Authoring issues for human readers
+</span><span id="line-13">├── qa.py            # Q&amp;A via Discussions: ask, find unanswered, read the answer
+</span><span id="line-14">└── data/skills/     # Claude Code skills (symlinked by install-skills)
+</span><span id="line-15">    ├── ge/                     # Full workflow skill
+</span><span id="line-16">    ├── ge-analyze/             # Triage/staleness skill
+</span><span id="line-17">    ├── ge-context/             # Context preparation skill
+</span><span id="line-18">    ├── ge-autonomous-execution/  # Unattended-mode behaviour policy
+</span><span id="line-19">    ├── ge-roadmap-execution/     # Drive a roadmap issue end-to-end
+</span><span id="line-20">    ├── ge-cross-repo-triage/     # Multi-repo triage and resolution
+</span><span id="line-21">    ├── ge-write-issue/           # Authoring issues for human readers
+</span><span id="line-22">    └── ge-qa/                    # Ask on GitHub, act on the answer
 </span></code></pre></div>
 </div>
 <p class="epythet-aggregates">This documentation as a single file: <a href="ge.md">ge.md</a> (Markdown, for agents).</p>
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-04 19:52 UTC from <a href="https://github.com/addaix/ge/commit/1d9b9810d4ce1b1076a535f42a0c0236a5c630f2">1d9b981</a> (main) · ge 0.1.26 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 17:09 UTC from <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2">cb0ab46</a> (main) · ge 0.1.27 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -428,6 +451,7 @@
 <li><a :data-current="activeSection === '#installing-skills-with-gh-skill'" class="reference internal" href="#installing-skills-with-gh-skill">Installing skills with <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">skill</span></code></a></li>
 </ul>
 </li>
+<li><a :data-current="activeSection === '#q-a-via-discussions'" class="reference internal" href="#q-a-via-discussions">Q&amp;A via Discussions</a></li>
 <li><a :data-current="activeSection === '#autonomous-execution'" class="reference internal" href="#autonomous-execution">Autonomous execution</a><ul>
 <li><a :data-current="activeSection === '#when-to-use-claude-code-action-instead'" class="reference internal" href="#when-to-use-claude-code-action-instead">When to use claude-code-action instead</a></li>
 <li><a :data-current="activeSection === '#the-memory-model'" class="reference internal" href="#the-memory-model">The memory model</a></li>
@@ -456,7 +480,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=785bba28"></script>
+<script src="_static/documentation_options.js?v=dc233e31"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

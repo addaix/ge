@@ -1,4 +1,4 @@
-> built 2026-12-04 19:52 UTC from 1d9b981 (main) · ge 0.1.26. Details: build_info.json
+> built 2026-12-05 17:09 UTC from cb0ab46 (main) · ge 0.1.27. Details: build_info.json
 
 # index.html.md
 
@@ -40,17 +40,18 @@ The agent resolves whatever you give it, **confirms** what it understood before 
 4. **Asks you** before working on ambiguous or likely-resolved issues
 5. **Works on the issue** — creates a branch, makes changes, submits a PR
 
-Seven skills are installed:
+Eight skills are installed:
 
-| Skill                     | Purpose                                                                 |
-|---------------------------|-------------------------------------------------------------------------|
-| `ge`                      | Full workflow — resolve target, confirm, prepare context, analyze, work |
-| `ge-analyze`              | Quick triage — check if an issue is worth working on                    |
-| `ge-context`              | Context preparation — fetch and assemble structured documents           |
-| `ge-autonomous-execution` | Behaviour policy for unattended runs (decide-and-log, don’t ask)        |
-| `ge-roadmap-execution`    | Drive a roadmap issue end-to-end, one task per iteration                |
-| `ge-cross-repo-triage`    | Classify & resolve issues across repos (failing test → fix → PR)        |
-| `ge-write-issue`          | Authoring issues/comments people read — layering, asking, assigning     |
+| Skill                     | Purpose                                                                                       |
+|---------------------------|-----------------------------------------------------------------------------------------------|
+| `ge`                      | Full workflow — resolve target, confirm, prepare context, analyze, work                       |
+| `ge-analyze`              | Quick triage — check if an issue is worth working on                                          |
+| `ge-context`              | Context preparation — fetch and assemble structured documents                                 |
+| `ge-autonomous-execution` | Behaviour policy for unattended runs (decide-and-log, don’t ask)                              |
+| `ge-roadmap-execution`    | Drive a roadmap issue end-to-end, one task per iteration                                      |
+| `ge-cross-repo-triage`    | Classify & resolve issues across repos (failing test → fix → PR)                              |
+| `ge-write-issue`          | Authoring issues/comments people read — layering, asking, assigning                           |
+| `ge-qa`                   | Ask a collaborator a question as a Q&A Discussion; find unanswered ones; read the answer back |
 
 To remove the skills: `ge uninstall-skills`
 
@@ -73,6 +74,23 @@ For example, `gh skill install thorwhalen/ge ge --agent claude-code` installs th
 | `ge-roadmap-execution`    | Execute a roadmap of tasks end-to-end using GitHub as durable memory. Take the next todo task, do it, verify it, mark it done, log decisions, and repeat.                                                                                                |
 | `ge-cross-repo-triage`    | Triage and resolve a cross-repo issue backlog — Phase A classifies and orders issues; Phase B executes them one at a time (failing test → confirm red → fix → confirm green → open PR).                                                                  |
 | `ge-write-issue`          | Use when AUTHORING a GitHub issue, comment, or report that a human will read — especially a non-technical stakeholder or client. Covers layering detail with `<details>`, asking a question that gets answered, and assigning so someone is on the hook. |
+| `ge-qa`                   | Use when an agent needs to ask a collaborator a question on GitHub and act on the answer later: one Discussion per question in the Q&A category, then find the unanswered ones, detect the answer and read it back.                                      |
+
+## Q&A via Discussions
+
+An agent that needs a collaborator’s answer asks it as a Discussion in the repository’s Q&A category, one Discussion per question, and reads the answer back on a later turn. The Q&A format gives each question a status an agent can read (open or closed, and a marked answer), which one comment per question in a shared thread would not.
+
+```python
+from ge import qa
+
+qa.ask("owner/repo", "Squash or rebase for v2?", "Context...", mention=["ana"])
+[q["title"] for q in qa.unanswered("owner/repo")]
+for q in qa.answered("owner/repo"):  # open, with an answer
+    print(q["answer"]["body"])
+    qa.close("owner/repo", q["number"])
+```
+
+The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; `accept_reply=qa.replies_from("ana")` narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
 
 ## Autonomous execution
 
@@ -262,6 +280,7 @@ ge/
 ├── run.py           # Autonomous runner: launches `claude` in a loop
 ├── batch.py         # File a batch of related issues with dependency edges
 ├── status.py        # GitHub's native issue statuses: read, set, search
+├── qa.py            # Q&A via Discussions: ask, find unanswered, read the answer
 └── data/skills/     # Claude Code skills (symlinked by install-skills)
     ├── ge/                     # Full workflow skill
     ├── ge-analyze/             # Triage/staleness skill
@@ -269,7 +288,8 @@ ge/
     ├── ge-autonomous-execution/  # Unattended-mode behaviour policy
     ├── ge-roadmap-execution/     # Drive a roadmap issue end-to-end
     ├── ge-cross-repo-triage/     # Multi-repo triage and resolution
-    └── ge-write-issue/           # Authoring issues for human readers
+    ├── ge-write-issue/           # Authoring issues for human readers
+    └── ge-qa/                    # Ask on GitHub, act on the answer
 ```
 
 <p class="epythet-aggregates">This documentation as a single file: <a href="ge.md">ge.md</a> (Markdown, for agents).</p>
@@ -1267,16 +1287,17 @@ left untouched.
 
 ### Modules
 
-| [`analysis`](_autosummary/ge.analysis.html.md#module-ge.analysis)   | Issue and PR analysis: staleness, relevance, and state assessment.                      |
-|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| [`batch`](_autosummary/ge.batch.html.md#module-ge.batch)         | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
-| [`context`](_autosummary/ge.context.html.md#module-ge.context)     | Context assembly and rendering.                                                         |
-| [`github`](_autosummary/ge.github.html.md#module-ge.github)       | GitHub data fetching via gh CLI.                                                        |
-| [`media`](_autosummary/ge.media.html.md#module-ge.media)         | Media download and video frame extraction.                                              |
-| [`memory`](_autosummary/ge.memory.html.md#module-ge.memory)       | GitHub-backed durable memory for autonomous agent execution.                            |
-| [`run`](_autosummary/ge.run.html.md#module-ge.run)             | Autonomous-execution runner — Layer 3.                                                  |
-| [`status`](_autosummary/ge.status.html.md#module-ge.status)       | GitHub's native issue statuses: read, set and search them.                              |
-| [`util`](_autosummary/ge.util.html.md#module-ge.util)           | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |
+| [`qa`](_autosummary/ge.qa.html.md#module-ge.qa)             | Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.      |
+|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`analysis`](_autosummary/ge.analysis.html.md#module-ge.analysis) | Issue and PR analysis: staleness, relevance, and state assessment.                      |
+| [`batch`](_autosummary/ge.batch.html.md#module-ge.batch)       | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
+| [`context`](_autosummary/ge.context.html.md#module-ge.context)   | Context assembly and rendering.                                                         |
+| [`github`](_autosummary/ge.github.html.md#module-ge.github)     | GitHub data fetching via gh CLI.                                                        |
+| [`media`](_autosummary/ge.media.html.md#module-ge.media)       | Media download and video frame extraction.                                              |
+| [`memory`](_autosummary/ge.memory.html.md#module-ge.memory)     | GitHub-backed durable memory for autonomous agent execution.                            |
+| [`run`](_autosummary/ge.run.html.md#module-ge.run)           | Autonomous-execution runner — Layer 3.                                                  |
+| [`status`](_autosummary/ge.status.html.md#module-ge.status)     | GitHub's native issue statuses: read, set and search them.                              |
+| [`util`](_autosummary/ge.util.html.md#module-ge.util)         | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |
 
 
 # _autosummary/ge.media.html.md
@@ -1585,6 +1606,287 @@ requires `triage_issue` (the tracking issue holding the JSON block).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`object`](https://docs.python.org/3/builtins/functions.html#object)]
+
+
+# _autosummary/ge.qa.html.md
+
+# ge.qa
+
+Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.
+
+An agent that needs a person’s decision asks it as a \*\*Discussion in an answerable
+category\*\* (`Q&A` by default), **one Discussion per question**, mentioning whoever
+should answer. The Q&A category gives each question a machine-readable lifecycle,
+which a single container thread with one comment per question would not:
+
+| Status       | Meaning                                                                                                                       |
+|--------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `unanswered` | open, and nothing answers it: no marked answer, and no<br/>accepted reply that the asker has not replied to since             |
+| `answered`   | open, and an answer exists: act on it, [`close()`](_autosummary/ge.qa.html.md#ge.qa.close) it,<br/>then say what you did |
+| `closed`     | closed (resolved, outdated or duplicate)                                                                                      |
+
+An answer is the comment marked as the answer (`source='chosen'`) or, failing
+that, the latest reply that `accept_reply` accepts (`source='reply'`), threaded
+replies included, as long as the asker has not commented after it. So an answer
+that asks something back is `answered`; once the asker replies, the question is
+`unanswered` again until the person answers that. The default,
+[`collaborator_reply()`](_autosummary/ge.qa.html.md#ge.qa.collaborator_reply), accepts a reply from an owner, member or collaborator of
+the repository who is not the asker; pass your own predicate to accept, say, only
+replies from the person the question was for. When the asker and the answerer post
+from the same account, no reply passes the default: mark the answer.
+
+Everything goes through the `gh` CLI (GraphQL: Discussions have no REST API).
+
+```pycon
+>>> q = {'author': {'login': 'bot'}, 'answer': None, 'closed': False,
+...      'comments': {'nodes': [
+...          {'author': {'login': 'bot'}, 'authorAssociation': 'OWNER', 'body': 'ping'},
+...          {'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER', 'body': 'Use B.'},
+...      ]}}
+>>> find_answer(q)['body']
+'Use B.'
+>>> question_status(q)
+'answered'
+>>> mention_line(['@ana', 'bo'])
+'For @ana, @bo:'
+```
+
+### Module Attributes
+
+| [`DEFAULT_CATEGORY`](_autosummary/ge.qa.html.md#ge.qa.DEFAULT_CATEGORY)       | The Discussion category questions go to.                                                                            |
+|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`TRUSTED_ASSOCIATIONS`](_autosummary/ge.qa.html.md#ge.qa.TRUSTED_ASSOCIATIONS)   | Author associations whose replies count as answers by default.                                                      |
+| [`DEFAULT_COMMENT_WINDOW`](_autosummary/ge.qa.html.md#ge.qa.DEFAULT_COMMENT_WINDOW) | How many of a question's latest top-level comments are read to look for a reply.                                    |
+| [`DEFAULT_REPLY_WINDOW`](_autosummary/ge.qa.html.md#ge.qa.DEFAULT_REPLY_WINDOW)   | How many of each comment's latest threaded replies are read.                                                        |
+| [`DEFAULT_LIMIT`](_autosummary/ge.qa.html.md#ge.qa.DEFAULT_LIMIT)          | How many questions a listing returns at most (after its status filter).                                             |
+| [`CLOSE_REASONS`](_autosummary/ge.qa.html.md#ge.qa.CLOSE_REASONS)          | GitHub's `DiscussionCloseReason` values.                                                                            |
+| [`QUESTION_STATUSES`](_autosummary/ge.qa.html.md#ge.qa.QUESTION_STATUSES)      | What [`questions()`](_autosummary/ge.qa.html.md#ge.qa.questions) reports for each question (see the module table). |
+| [`AcceptReply`](_autosummary/ge.qa.html.md#ge.qa.AcceptReply)            | does this reply answer the question?                                                                                |
+
+### Functions
+
+| [`answer`](_autosummary/ge.qa.html.md#ge.qa.answer)(repo, number, \*\*kwargs)                  | The answer to question *number*, or `None` while there is none.                                                                                                                                |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`answered`](_autosummary/ge.qa.html.md#ge.qa.answered)(repo, \*\*kwargs)                        | Open questions that have an answer: act on each, [`close()`](_autosummary/ge.qa.html.md#ge.qa.close) it, then say what you did (closing first means a crash in between never acts twice). |
+| [`ask`](_autosummary/ge.qa.html.md#ge.qa.ask)(repo, title, body, \*[, mention, ...])        | Open one Discussion for one question; return its `id`, `number`, `url`, `title` and `reused`.                                                                                                  |
+| [`close`](_autosummary/ge.qa.html.md#ge.qa.close)(repo, number, \*[, reason])                 | Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).                                                                                                                               |
+| [`collaborator_reply`](_autosummary/ge.qa.html.md#ge.qa.collaborator_reply)(comment, question)             | Default `accept_reply`: a reply by an owner, member or collaborator who is not the asker.                                                                                                      |
+| [`find_answer`](_autosummary/ge.qa.html.md#ge.qa.find_answer)(question, \*[, accept_reply])         | The answer to a raw question node, or `None` while there is none.                                                                                                                              |
+| [`mention_line`](_autosummary/ge.qa.html.md#ge.qa.mention_line)(logins)                              | The line that names whoever should answer (`@` added where missing).                                                                                                                           |
+| [`question`](_autosummary/ge.qa.html.md#ge.qa.question)(repo, number, \*[, comment_window, ...]) | One question by number, with its `status` and `answer`.                                                                                                                                        |
+| [`question_body`](_autosummary/ge.qa.html.md#ge.qa.question_body)(body, \*[, mention])                | The posted body: the mention line first, so the answerer sees it is theirs.                                                                                                                    |
+| [`question_category`](_autosummary/ge.qa.html.md#ge.qa.question_category)(repo, \*[, category])           | The repository id and the answerable category questions go to.                                                                                                                                 |
+| [`question_status`](_autosummary/ge.qa.html.md#ge.qa.question_status)(question, \*[, accept_reply])     | `closed`, `answered` or `unanswered` (see the module table).                                                                                                                                   |
+| [`questions`](_autosummary/ge.qa.html.md#ge.qa.questions)(repo, \*[, category, status, ...])      | The category's questions, newest first, each with its `status` and `answer`.                                                                                                                   |
+| [`replies_from`](_autosummary/ge.qa.html.md#ge.qa.replies_from)(\*logins)                            | An `accept_reply` that accepts replies only from these people.                                                                                                                                 |
+| [`thread`](_autosummary/ge.qa.html.md#ge.qa.thread)(question)                                  | A raw question's comments and their threaded replies, oldest first.                                                                                                                            |
+| [`unanswered`](_autosummary/ge.qa.html.md#ge.qa.unanswered)(repo, \*\*kwargs)                      | Open questions nothing answers yet (keywords as [`questions()`](_autosummary/ge.qa.html.md#ge.qa.questions)).                                                                                 |
+
+### ge.qa.AcceptReply
+
+does this reply answer the question?
+
+* **Type:**
+  `accept_reply(comment, question) -> bool`
+
+alias of `Callable`[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
+
+### ge.qa.CLOSE_REASONS *= ('RESOLVED', 'OUTDATED', 'DUPLICATE')*
+
+GitHub’s `DiscussionCloseReason` values.
+
+### ge.qa.DEFAULT_CATEGORY *= 'Q&A'*
+
+The Discussion category questions go to. It must be *answerable* (GitHub’s
+“Question / Answer” format), which is what gives a question its answer slot.
+
+### ge.qa.DEFAULT_COMMENT_WINDOW *= 20*
+
+How many of a question’s latest top-level comments are read to look for a reply.
+
+### ge.qa.DEFAULT_LIMIT *= 50*
+
+How many questions a listing returns at most (after its status filter).
+
+### ge.qa.DEFAULT_REPLY_WINDOW *= 10*
+
+How many of each comment’s latest threaded replies are read.
+
+### ge.qa.QUESTION_STATUSES *= ('unanswered', 'answered', 'closed')*
+
+What [`questions()`](_autosummary/ge.qa.html.md#ge.qa.questions) reports for each question (see the module table).
+
+### ge.qa.TRUSTED_ASSOCIATIONS *= frozenset({'COLLABORATOR', 'MEMBER', 'OWNER'})*
+
+Author associations whose replies count as answers by default.
+
+### ge.qa.answer(repo, number, \*\*kwargs)
+
+The answer to question *number*, or `None` while there is none.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.qa.answered(repo, \*\*kwargs)
+
+Open questions that have an answer: act on each, [`close()`](_autosummary/ge.qa.html.md#ge.qa.close) it, then say
+what you did (closing first means a crash in between never acts twice).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.qa.ask(repo, title, body, , mention=(), category='Q&A', title_prefix='', reuse=True)
+
+Open one Discussion for one question; return its `id`, `number`, `url`,
+`title` and `reused`.
+
+With `reuse` (the default), an open question in the category with the same
+title is returned instead of asking again, so an agent that retries after a
+crash does not post the question twice.
+
+```pycon
+>>> # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### ge.qa.close(repo, number, , reason='RESOLVED')
+
+Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### ge.qa.collaborator_reply(comment, question)
+
+Default `accept_reply`: a reply by an owner, member or collaborator who is
+not the asker.
+
+```pycon
+>>> q = {'author': {'login': 'bot'}}
+>>> collaborator_reply({'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER'}, q)
+True
+>>> collaborator_reply({'author': {'login': 'bot'}, 'authorAssociation': 'OWNER'}, q)
+False
+>>> collaborator_reply({'author': {'login': 'zed'}, 'authorAssociation': 'NONE'}, q)
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### ge.qa.find_answer(question, \*, accept_reply=<function collaborator_reply>)
+
+The answer to a raw question node, or `None` while there is none.
+
+The marked answer wins. Otherwise the latest reply `accept_reply` accepts,
+unless the asker has commented after it (the ball is back with the answerer).
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.qa.mention_line(logins)
+
+The line that names whoever should answer (`@` added where missing).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ge.qa.question(repo, number, \*, comment_window=20, reply_window=10, accept_reply=<function collaborator_reply>)
+
+One question by number, with its `status` and `answer`.
+
+Raises `LookupError` ([`ge.util.GraphQLNotFound`](_autosummary/ge.util.html.md#ge.util.GraphQLNotFound)) when there is no
+such repository or discussion.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### ge.qa.question_body(body, , mention=())
+
+The posted body: the mention line first, so the answerer sees it is theirs.
+
+```pycon
+>>> question_body('Squash or rebase?', mention=['ana'])
+'For @ana:\n\nSquash or rebase?'
+>>> question_body('Squash or rebase?')
+'Squash or rebase?'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ge.qa.question_category(repo, , category='Q&A')
+
+The repository id and the answerable category questions go to.
+
+Raises `ValueError` naming the categories that exist when *category* is
+missing or not answerable (Discussions off, or no Q&A-format category).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### ge.qa.question_status(question, \*, accept_reply=<function collaborator_reply>)
+
+`closed`, `answered` or `unanswered` (see the module table).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ge.qa.questions(repo, \*, category='Q&A', status=None, include_closed=False, limit=50, comment_window=20, reply_window=10, accept_reply=<function collaborator_reply>)
+
+The category’s questions, newest first, each with its `status` and `answer`.
+
+`status` (`unanswered`, `answered` or `closed`) keeps only those, and
+`limit` counts what is returned, not what is scanned. Closed questions are
+read only with `include_closed` (or `status='closed'`).
+
+```pycon
+>>> # for q in questions('owner/repo'): print(q['status'], q['title'])
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.qa.replies_from(\*logins)
+
+An `accept_reply` that accepts replies only from these people.
+
+```pycon
+>>> accept = replies_from('@ana')
+>>> accept({'author': {'login': 'ana'}}, {'author': {'login': 'bot'}})
+True
+>>> accept({'author': {'login': 'bo'}}, {'author': {'login': 'bot'}})
+False
+>>> replies_from('@')({'author': None}, {'author': {'login': 'bot'}})
+False
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
+
+### ge.qa.thread(question)
+
+A raw question’s comments and their threaded replies, oldest first.
+
+```pycon
+>>> q = {'comments': {'nodes': [
+...     {'createdAt': '1', 'body': 'a', 'replies': {'nodes': [{'createdAt': '3', 'body': 'c'}]}},
+...     {'createdAt': '2', 'body': 'b'}]}}
+>>> [c['body'] for c in thread(q)]
+['a', 'b', 'c']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.qa.unanswered(repo, \*\*kwargs)
+
+Open questions nothing answers yet (keywords as [`questions()`](_autosummary/ge.qa.html.md#ge.qa.questions)).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 
 # _autosummary/ge.run.html.md
@@ -1985,11 +2287,32 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`extract_media_urls`](_autosummary/ge.util.html.md#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](_autosummary/ge.util.html.md#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
 | [`gh_auth_token`](_autosummary/ge.util.html.md#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
+| [`gh_graphql`](_autosummary/ge.util.html.md#ge.util.gh_graphql)(query, \*\*variables)               | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](_autosummary/ge.util.html.md#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](_autosummary/ge.util.html.md#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_repo_spec`](_autosummary/ge.util.html.md#ge.util.parse_repo_spec)(repo_spec)                     | Parse 'owner/repo' or full GitHub URL into (owner, repo).                     |
 | [`resolve_target`](_autosummary/ge.util.html.md#ge.util.resolve_target)(user_input, \*[, current_repo]) | Resolve flexible user input into a structured target for ge workflows.        |
 | [`rewrite_media_refs`](_autosummary/ge.util.html.md#ge.util.rewrite_media_refs)(markdown, url_to_local)     | Replace media URLs in markdown with local file paths.                         |
+
+### Exceptions
+
+| [`GraphQLError`](_autosummary/ge.util.html.md#ge.util.GraphQLError)(errors[, data])    | GitHub answered a GraphQL request with `errors`; `.errors` and `.data` keep the reply (`data` may hold the parts that did resolve).   |
+|----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| [`GraphQLNotFound`](_autosummary/ge.util.html.md#ge.util.GraphQLNotFound)(errors[, data]) | Every error in the reply is `NOT_FOUND` (no such repository, issue, discussion...).                                                   |
+
+### *exception* ge.util.GraphQLError(errors, data=None)
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+GitHub answered a GraphQL request with `errors`; `.errors` and `.data`
+keep the reply (`data` may hold the parts that did resolve).
+
+### *exception* ge.util.GraphQLNotFound(errors, data=None)
+
+Bases: [`GraphQLError`](_autosummary/ge.util.html.md#ge.util.GraphQLError), [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError)
+
+Every error in the reply is `NOT_FOUND` (no such repository, issue,
+discussion…). A `LookupError`, so `except LookupError` catches it.
 
 ### ge.util.check_ffmpeg()
 
@@ -2044,6 +2367,20 @@ Get the current gh auth token for authenticated downloads.
 
 ```pycon
 >>> # token = gh_auth_token()
+```
+
+### ge.util.gh_graphql(query, \*\*variables)
+
+Run a GraphQL query or mutation via `gh api graphql`; return its `data`.
+
+Variables are sent in a JSON body, so integers, lists and nulls keep their
+types. A reply carrying `errors` raises [`GraphQLError`](_autosummary/ge.util.html.md#ge.util.GraphQLError)
+([`GraphQLNotFound`](_autosummary/ge.util.html.md#ge.util.GraphQLNotFound) when everything missing was simply not found), so a
+partial answer is never mistaken for a whole one. `gh` exits non-zero on
+such a reply; its JSON is still read, so the error says what GitHub said.
+
+```pycon
+>>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
 ```
 
 ### ge.util.parse_github_url(url)
@@ -2142,18 +2479,18 @@ Replace media URLs in markdown with local file paths.
 
 # About this build
 
-This documentation was built on **2026-12-04 19:52 UTC** from commit <a href="https://github.com/addaix/ge/commit/1d9b9810d4ce1b1076a535f42a0c0236a5c630f2"><code>1d9b981</code></a> on branch <code>main</code>, for **ge 0.1.26** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 17:09 UTC** from commit <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46</code></a> on branch <code>main</code>, for **ge 0.1.27** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.26) is behind the latest release on PyPI (0.1.27): `pip install ge` gives newer code than these docs describe.
+- The documented version (0.1.27) is behind the latest release on PyPI (0.1.28): `pip install ge` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/1d9b9810d4ce1b1076a535f42a0c0236a5c630f2"><code>1d9b9810d4ce1b1076a535f42a0c0236a5c630f2</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -2164,9 +2501,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/47412609277">47412609277</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/47546085825">47546085825</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>1d9b9810d4ce1b1076a535f42a0c0236a5c630f2</code> (in the history of the built commit) |
+| Event commit | <code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2191,13 +2528,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.27/">0.1.27</a>, newer than the documented version (0.1.26).
+Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, newer than the documented version (0.1.27).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout 1d9b9810d4ce1b1076a535f42a0c0236a5c630f2
+git checkout cb0ab46b2e911aff01e3127fc466e0bfe77566e2
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -2268,6 +2605,16 @@ gh skill install addaix/ge ge-cross-repo-triage --agent claude-code
 ```
 
 Source: [`ge/data/skills/ge-cross-repo-triage`](https://github.com/addaix/ge/tree/HEAD/ge/data/skills/ge-cross-repo-triage) (bundled with the pip package).
+
+### `ge-qa`
+
+Use when an agent needs to ask a collaborator a question on GitHub and act on the answer later, durably and asynchronously: one Discussion per question in the repository’s Q&A category, then find the unanswered ones, detect the answer (marked, or a collaborator’s reply) and read it back. Triggers on ‘ask X on GitHub’, ‘open a question for’, ‘did anyone answer’, ‘check my open questions’, ‘what did they answer’.
+
+```bash
+gh skill install addaix/ge ge-qa --agent claude-code
+```
+
+Source: [`ge/data/skills/ge-qa`](https://github.com/addaix/ge/tree/HEAD/ge/data/skills/ge-qa) (bundled with the pip package).
 
 ### `ge-roadmap-execution`
 

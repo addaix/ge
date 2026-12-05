@@ -11,11 +11,32 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`extract_media_urls`](#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
 | [`gh_auth_token`](#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
+| [`gh_graphql`](#ge.util.gh_graphql)(query, \*\*variables)               | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_repo_spec`](#ge.util.parse_repo_spec)(repo_spec)                     | Parse 'owner/repo' or full GitHub URL into (owner, repo).                     |
 | [`resolve_target`](#ge.util.resolve_target)(user_input, \*[, current_repo]) | Resolve flexible user input into a structured target for ge workflows.        |
 | [`rewrite_media_refs`](#ge.util.rewrite_media_refs)(markdown, url_to_local)     | Replace media URLs in markdown with local file paths.                         |
+
+### Exceptions
+
+| [`GraphQLError`](#ge.util.GraphQLError)(errors[, data])    | GitHub answered a GraphQL request with `errors`; `.errors` and `.data` keep the reply (`data` may hold the parts that did resolve).   |
+|----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| [`GraphQLNotFound`](#ge.util.GraphQLNotFound)(errors[, data]) | Every error in the reply is `NOT_FOUND` (no such repository, issue, discussion...).                                                   |
+
+### *exception* ge.util.GraphQLError(errors, data=None)
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+GitHub answered a GraphQL request with `errors`; `.errors` and `.data`
+keep the reply (`data` may hold the parts that did resolve).
+
+### *exception* ge.util.GraphQLNotFound(errors, data=None)
+
+Bases: [`GraphQLError`](#ge.util.GraphQLError), [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError)
+
+Every error in the reply is `NOT_FOUND` (no such repository, issue,
+discussion…). A `LookupError`, so `except LookupError` catches it.
 
 ### ge.util.check_ffmpeg()
 
@@ -70,6 +91,20 @@ Get the current gh auth token for authenticated downloads.
 
 ```pycon
 >>> # token = gh_auth_token()
+```
+
+### ge.util.gh_graphql(query, \*\*variables)
+
+Run a GraphQL query or mutation via `gh api graphql`; return its `data`.
+
+Variables are sent in a JSON body, so integers, lists and nulls keep their
+types. A reply carrying `errors` raises [`GraphQLError`](#ge.util.GraphQLError)
+([`GraphQLNotFound`](#ge.util.GraphQLNotFound) when everything missing was simply not found), so a
+partial answer is never mistaken for a whole one. `gh` exits non-zero on
+such a reply; its JSON is still read, so the error says what GitHub said.
+
+```pycon
+>>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
 ```
 
 ### ge.util.parse_github_url(url)
