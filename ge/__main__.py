@@ -314,6 +314,95 @@ def in_status(
         print(json.dumps(item))
 
 
+def qa_ask(
+    repo: str,
+    title: str,
+    *,
+    body: str = "",
+    body_file: str = None,
+    mention: str = "",
+    category: str = "Q&A",
+    title_prefix: str = "",
+):
+    """Ask one question as its own Discussion in an answerable category (JSON out).
+
+    --mention takes comma-separated logins; they are named on the first line.
+
+    Examples:
+        ge qa-ask owner/repo "Squash or rebase for v2?" --body "Context..." --mention ana
+        ge qa-ask owner/repo "Which licence?" --body-file q.md --mention ana,bo
+    """
+    from pathlib import Path
+
+    from ge.qa import ask
+
+    if body_file:
+        body = Path(body_file).read_text()
+    logins = [x.strip() for x in mention.split(",") if x.strip()]
+    print(
+        json.dumps(
+            ask(
+                repo,
+                title,
+                body,
+                mention=logins,
+                category=category,
+                title_prefix=title_prefix,
+            )
+        )
+    )
+
+
+def qa_list(
+    repo: str,
+    *,
+    status: str = "unanswered",
+    category: str = "Q&A",
+    limit: int = 50,
+):
+    """List Q&A questions as JSON lines: unanswered (default), answered, open or all.
+
+    "answered" means open with an answer: act on it, then qa-close it.
+
+    Examples:
+        ge qa-list owner/repo
+        ge qa-list owner/repo --status answered
+    """
+    from ge.qa import questions
+
+    wanted = status.strip().lower()
+    kinds = {"unanswered", "answered", "open", "all"}
+    if wanted not in kinds:
+        raise SystemExit(f"--status must be one of {', '.join(sorted(kinds))}")
+    for item in questions(
+        repo, category=category, include_closed=wanted == "all", limit=limit
+    ):
+        if wanted in ("open", "all") or item["status"] == wanted:
+            print(json.dumps(item))
+
+
+def qa_answer(repo: str, number: int):
+    """Print the answer to Q&A Discussion NUMBER as JSON, or null while there is none.
+
+    Example:
+        ge qa-answer owner/repo 12
+    """
+    from ge.qa import answer
+
+    print(json.dumps(answer(repo, number)))
+
+
+def qa_close(repo: str, number: int, *, reason: str = "RESOLVED"):
+    """Close Q&A Discussion NUMBER (RESOLVED, OUTDATED or DUPLICATE).
+
+    Example:
+        ge qa-close owner/repo 12
+    """
+    from ge.qa import close
+
+    print(json.dumps(close(repo, number, reason=reason)))
+
+
 def file_batch(
     records: str,
     repo: str,
@@ -616,6 +705,11 @@ _cli_commands = [
     status,
     set_status,
     in_status,
+    # Q&A via Discussions
+    qa_ask,
+    qa_list,
+    qa_answer,
+    qa_close,
     file_batch,
     install_skills,
     uninstall_skills,

@@ -79,6 +79,23 @@ def gh_api(
         )
 
 
+def gh_graphql(query, **variables):
+    """Run a GraphQL query or mutation via ``gh api graphql``; return its ``data``.
+
+    Variables are sent in a JSON body, so integers, lists and nulls keep their
+    types. A response carrying ``errors`` raises, so a partial answer is never
+    mistaken for a whole one.
+
+    >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
+    """
+    out = gh_api(
+        "graphql", method="POST", body={"query": query, "variables": variables}
+    )
+    if out.get("errors"):
+        raise RuntimeError(f"GraphQL error: {out['errors']}")
+    return out["data"]
+
+
 def gh_auth_token():
     """Get the current gh auth token for authenticated downloads.
 

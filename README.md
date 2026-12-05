@@ -34,7 +34,7 @@ The agent resolves whatever you give it, **confirms** what it understood before 
 4. **Asks you** before working on ambiguous or likely-resolved issues
 5. **Works on the issue** — creates a branch, makes changes, submits a PR
 
-Seven skills are installed:
+Eight skills are installed:
 
 | Skill | Purpose |
 |-------|---------|
@@ -45,6 +45,7 @@ Seven skills are installed:
 | `ge-roadmap-execution` | Drive a roadmap issue end-to-end, one task per iteration |
 | `ge-cross-repo-triage` | Classify & resolve issues across repos (failing test → fix → PR) |
 | `ge-write-issue` | Authoring issues/comments people read — layering, asking, assigning |
+| `ge-qa` | Ask a collaborator a question as a Q&A Discussion; find unanswered ones; read the answer back |
 
 To remove the skills: `ge uninstall-skills`
 
@@ -67,6 +68,23 @@ For example, `gh skill install thorwhalen/ge ge --agent claude-code` installs th
 | `ge-roadmap-execution` | Execute a roadmap of tasks end-to-end using GitHub as durable memory. Take the next todo task, do it, verify it, mark it done, log decisions, and repeat. |
 | `ge-cross-repo-triage` | Triage and resolve a cross-repo issue backlog — Phase A classifies and orders issues; Phase B executes them one at a time (failing test → confirm red → fix → confirm green → open PR). |
 | `ge-write-issue` | Use when AUTHORING a GitHub issue, comment, or report that a human will read — especially a non-technical stakeholder or client. Covers layering detail with `<details>`, asking a question that gets answered, and assigning so someone is on the hook. |
+| `ge-qa` | Use when an agent needs to ask a collaborator a question on GitHub and act on the answer later: one Discussion per question in the Q&A category, then find the unanswered ones, detect the answer and read it back. |
+
+## Q&A via Discussions
+
+An agent that needs a collaborator's answer asks it as a Discussion in the repository's Q&A category, one Discussion per question, and reads the answer back on a later turn. The Q&A format gives each question a status an agent can read (open or closed, and a marked answer), which one comment per question in a shared thread would not.
+
+```python
+from ge import qa
+
+qa.ask("owner/repo", "Squash or rebase for v2?", "Context...", mention=["ana"])
+[q["title"] for q in qa.unanswered("owner/repo")]
+for q in qa.answered("owner/repo"):  # open, with an answer
+    print(q["answer"]["body"])
+    qa.close("owner/repo", q["number"])
+```
+
+The marked answer counts first, then the latest reply from an owner, member or collaborator who is not the asker; `accept_reply=qa.replies_from("ana")` narrows it to one person. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
 
 ## Autonomous execution
 
@@ -256,6 +274,7 @@ ge/
 ├── run.py           # Autonomous runner: launches `claude` in a loop
 ├── batch.py         # File a batch of related issues with dependency edges
 ├── status.py        # GitHub's native issue statuses: read, set, search
+├── qa.py            # Q&A via Discussions: ask, find unanswered, read the answer
 └── data/skills/     # Claude Code skills (symlinked by install-skills)
     ├── ge/                     # Full workflow skill
     ├── ge-analyze/             # Triage/staleness skill
@@ -263,5 +282,6 @@ ge/
     ├── ge-autonomous-execution/  # Unattended-mode behaviour policy
     ├── ge-roadmap-execution/     # Drive a roadmap issue end-to-end
     ├── ge-cross-repo-triage/     # Multi-repo triage and resolution
-    └── ge-write-issue/           # Authoring issues for human readers
+    ├── ge-write-issue/           # Authoring issues for human readers
+    └── ge-qa/                    # Ask on GitHub, act on the answer
 ```

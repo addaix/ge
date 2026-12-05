@@ -1,0 +1,126 @@
+{
+ "repository": {
+  "discussions": {
+   "pageInfo": {
+    "hasNextPage": true,
+    "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0wNlQyMzoxMzo1NFrOAKuX6Q=="
+   },
+   "nodes": [
+    {
+     "id": "D_kwDODKw3uc4AryS-",
+     "number": 15255,
+     "title": "Question title 1",
+     "url": "https://github.com/octo/demo/discussions/15255",
+     "body": "Body text 2.",
+     "createdAt": "2026-12-05T09:52:22Z",
+     "closed": false,
+     "closedAt": null,
+     "answerChosenAt": "2026-12-05T10:44:30Z",
+     "author": {
+      "login": "user1"
+     },
+     "category": {
+      "name": "Q&A"
+     },
+     "answer": {
+      "id": "DC_kwDODKw3uc4BM5cr",
+      "url": "https://github.com/octo/demo/discussions/15255#discussioncomment-20158251",
+      "body": "Body text 3.",
+      "createdAt": "2026-12-05T10:08:51Z",
+      "authorAssociation": "NONE",
+      "author": {
+       "login": "user2"
+      }
+     },
+     "comments": {
+      "nodes": [
+       {
+        "id": "DC_kwDODKw3uc4BM5cr",
+        "url": "https://github.com/octo/demo/discussions/15255#discussioncomment-20158251",
+        "body": "Body text 4.",
+        "createdAt": "2026-12-05T10:08:51Z",
+        "authorAssociation": "NONE",
+        "author": {
+         "login": "user2"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "D_kwDODKw3uc4ArEFw",
+     "number": 15038,
+     "title": "Question title 5",
+     "url": "https://github.com/octo/demo/discussions/15038",
+     "body": "Body text 6.",
+     "createdAt": "2026-11-12T07:20:37Z",
+     "closed": false,
+     "closedAt": null,
+     "answerChosenAt": null,
+     "author": {
+      "login": "user3"
+     },
+     "category": {
+      "name": "Q&A"
+     },
+     "answer": null,
+     "comments": {
+      "nodes": []
+     }
+    },
+    {
+     "id": "D_kwDODKw3uc4Aq5fp",
+     "number": 14975,
+     "title": "Question title 7",
+     "url": "https://github.com/octo/demo/discussions/14975",
+     "body": "Body text 8.",
+     "createdAt": "2026-11-06T23:13:54Z",
+     "closed": false,
+     "closedAt": null,
+     "answerChosenAt": null,
+     "author": {
+      "login": "user4"
+     },
+     "category": {
+      "name": "Q&A"
+     },
+     "answer": null,
+     "comments": {
+      "nodes": [
+       {
+        "id": "DC_kwDODKw3uc4BKUQT",
+        "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19481619",
+        "body": "Body text 9.",
+        "createdAt": "2026-11-09T01:08:18Z",
+        "authorAssociation": "NONE",
+        "author": {
+         "login": "user5"
+        }
+       },
+       {
+        "id": "DC_kwDODKw3uc4BKUeP",
+        "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19482511",
+        "body": "Body text 10.",
+        "createdAt": "2026-11-09T02:27:09Z",
+        "authorAssociation": "NONE",
+        "author": {
+         "login": "user6"
+        }
+       },
+       {
+        "id": "DC_kwDODKw3uc4BLfzh",
+        "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19791073",
+        "body": "Body text 11.",
+        "createdAt": "2026-11-21T07:13:16Z",
+        "authorAssociation": "NONE",
+        "author": {
+         "login": "user7"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

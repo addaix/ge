@@ -1,0 +1,11 @@
+{
+ "closeDiscussion": {
+  "discussion": {
+   "id": "D_kwDOsynthA",
+   "number": 9001,
+   "url": "https://github.com/octo/demo/discussions/9001",
+   "closed": true,
+   "closedAt": "2026-12-05T12:00:00Z"
+  }
+ }
+}
