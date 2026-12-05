@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-05 17:09 UTC** from commit <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46</code></a> on branch <code>main</code>, for **ge 0.1.27** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 17:21 UTC** from commit <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c9</code></a> on branch <code>main</code>, for **ge 0.1.28** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.27) is behind the latest release on PyPI (0.1.28): `pip install ge` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code></a> |
+| Commit | <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c94836404fff60a1882cec5e1285f85aa45</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/ge</code> |
-| Run | <a href="https://github.com/addaix/ge/actions/runs/47546085825">47546085825</a> |
+| Run | <a href="https://github.com/addaix/ge/actions/runs/47547191784">47547191784</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code> (in the history of the built commit) |
+| Event commit | <code>fcf56c94836404fff60a1882cec5e1285f85aa45</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, newer than the documented version (0.1.27).
+Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout cb0ab46b2e911aff01e3127fc466e0bfe77566e2
+git checkout fcf56c94836404fff60a1882cec5e1285f85aa45
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

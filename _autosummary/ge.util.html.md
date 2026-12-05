@@ -11,7 +11,7 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`extract_media_urls`](#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
 | [`gh_auth_token`](#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
-| [`gh_graphql`](#ge.util.gh_graphql)(query, \*\*variables)               | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
+| [`gh_graphql`](#ge.util.gh_graphql)(query, \*[, process_env])           | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_repo_spec`](#ge.util.parse_repo_spec)(repo_spec)                     | Parse 'owner/repo' or full GitHub URL into (owner, repo).                     |
@@ -72,13 +72,14 @@ Returns list of dicts with keys: url, alt, kind (‘image’, ‘video’, or �
 'image'
 ```
 
-### ge.util.gh_api(endpoint, , method='GET', params=None, paginate=False, raw=False, body=None)
+### ge.util.gh_api(endpoint, , method='GET', params=None, paginate=False, raw=False, body=None, process_env=None)
 
 Call the GitHub REST API via gh CLI.
 
 *params* are sent as string fields (`-f`); *body*, a JSON-serialisable
 mapping, is sent as the request body instead, for lists and integers
-(labels, ids).
+(labels, ids). *process_env*, when given, is the environment `gh` runs with
+(see [`ge.provenance.gh_env()`](ge.provenance.html.md#ge.provenance.gh_env)).
 
 ```pycon
 >>> # gh_api('repos/octocat/Hello-World/issues/1')
@@ -93,7 +94,7 @@ Get the current gh auth token for authenticated downloads.
 >>> # token = gh_auth_token()
 ```
 
-### ge.util.gh_graphql(query, \*\*variables)
+### ge.util.gh_graphql(query, , process_env=None, \*\*variables)
 
 Run a GraphQL query or mutation via `gh api graphql`; return its `data`.
 
@@ -102,6 +103,8 @@ types. A reply carrying `errors` raises [`GraphQLError`](#ge.util.GraphQLError)
 ([`GraphQLNotFound`](#ge.util.GraphQLNotFound) when everything missing was simply not found), so a
 partial answer is never mistaken for a whole one. `gh` exits non-zero on
 such a reply; its JSON is still read, so the error says what GitHub said.
+*process_env* is the environment `gh` runs with (so no GraphQL variable may
+be called `process_env`).
 
 ```pycon
 >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')

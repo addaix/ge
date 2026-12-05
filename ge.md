@@ -1,4 +1,4 @@
-> built 2026-12-05 17:09 UTC from cb0ab46 (main) · ge 0.1.27. Details: build_info.json
+> built 2026-12-05 17:21 UTC from fcf56c9 (main) · ge 0.1.28. Details: build_info.json
 
 # index.html.md
 
@@ -91,6 +91,18 @@ for q in qa.answered("owner/repo"):  # open, with an answer
 ```
 
 The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; `accept_reply=qa.replies_from("ana")` narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
+
+## Who an AI-authored post is signed as
+
+ge’s posts are of two classes. A *relayed* post is the operator’s work, directed by them, and always goes out as the `gh` account, as written. An *ai* post is the agent’s own words: a question asked with `ge.qa`, a decision logged by `DecisionLog`. One setting, `GE_POST_PROVENANCE`, decides how an *ai* post is signed:
+
+| `GE_POST_PROVENANCE`   | An AI-originated post is                                                                                                                                                                         |
+|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` (default)   | posted by the `gh` account, as written: ge’s behaviour before the setting existed                                                                                                                |
+| `footer`               | posted by the `gh` account with an attribution footer, so readers, and `ge.qa`, can tell the agent’s posts from the operator’s on one account                                                    |
+| `token`                | posted with the token in `GE_AI_GH_TOKEN`: a second account’s token, or a GitHub App installation token (the app is then the author; such a token expires after an hour, so it suits short runs) |
+
+In `footer` and `token` modes an AI post ends with a signature that starts with an invisible `<!-- ge:ai-post -->` marker. For a question posted that way, `ge.qa` tells the agent’s posts from people’s by that signature rather than by login, so when the agent asks the operator from the operator’s own account, the operator’s plain reply is the answer. A bad setting (an unknown mode, `token` without a token) fails when a `DecisionLog` is made or a question is asked, before anything is posted. Python: `ge.provenance.ProvenanceSettings`, passed as `provenance=` to `qa.ask`, `qa.close` and `DecisionLog`, or read from the environment.
 
 ## Autonomous execution
 
@@ -788,7 +800,7 @@ ctx = ge.prepare('https://github.com/owner/repo/issues/42')
 
 | [`RoadmapStore`](_autosummary/ge.html.md#ge.RoadmapStore)(repo, issue_number, \*[, cache_dir])   | A `MutableMapping[task_id, TaskRecord]` over a roadmap issue.                              |
 |------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`DecisionLog`](_autosummary/ge.html.md#ge.DecisionLog)(repo, target_number, \*[, cache_dir])   | Append-only iterable of [`Decision`](_autosummary/ge.html.md#ge.Decision) records. |
+| [`DecisionLog`](_autosummary/ge.html.md#ge.DecisionLog)(repo, target_number, \*[, ...])         | Append-only iterable of [`Decision`](_autosummary/ge.html.md#ge.Decision) records. |
 | [`TriageBacklog`](_autosummary/ge.html.md#ge.TriageBacklog)(repo, tracking_issue, \*[, ...])      | Cross-repo triage backlog.                                                                 |
 | [`TaskState`](_autosummary/ge.html.md#ge.TaskState)(\*values)                                 | Roadmap task lifecycle state.                                                              |
 | [`TaskRecord`](_autosummary/ge.html.md#ge.TaskRecord)(id, title[, state, metadata])            | A single roadmap task.                                                                     |
@@ -802,7 +814,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.DecisionLog(repo, target_number, , cache_dir=None)
+### *class* ge.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 
@@ -1287,17 +1299,18 @@ left untouched.
 
 ### Modules
 
-| [`qa`](_autosummary/ge.qa.html.md#module-ge.qa)             | Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.      |
-|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| [`analysis`](_autosummary/ge.analysis.html.md#module-ge.analysis) | Issue and PR analysis: staleness, relevance, and state assessment.                      |
-| [`batch`](_autosummary/ge.batch.html.md#module-ge.batch)       | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
-| [`context`](_autosummary/ge.context.html.md#module-ge.context)   | Context assembly and rendering.                                                         |
-| [`github`](_autosummary/ge.github.html.md#module-ge.github)     | GitHub data fetching via gh CLI.                                                        |
-| [`media`](_autosummary/ge.media.html.md#module-ge.media)       | Media download and video frame extraction.                                              |
-| [`memory`](_autosummary/ge.memory.html.md#module-ge.memory)     | GitHub-backed durable memory for autonomous agent execution.                            |
-| [`run`](_autosummary/ge.run.html.md#module-ge.run)           | Autonomous-execution runner — Layer 3.                                                  |
-| [`status`](_autosummary/ge.status.html.md#module-ge.status)     | GitHub's native issue statuses: read, set and search them.                              |
-| [`util`](_autosummary/ge.util.html.md#module-ge.util)         | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |
+| [`qa`](_autosummary/ge.qa.html.md#module-ge.qa)                 | Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.      |
+|----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`analysis`](_autosummary/ge.analysis.html.md#module-ge.analysis)     | Issue and PR analysis: staleness, relevance, and state assessment.                      |
+| [`batch`](_autosummary/ge.batch.html.md#module-ge.batch)           | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
+| [`context`](_autosummary/ge.context.html.md#module-ge.context)       | Context assembly and rendering.                                                         |
+| [`github`](_autosummary/ge.github.html.md#module-ge.github)         | GitHub data fetching via gh CLI.                                                        |
+| [`media`](_autosummary/ge.media.html.md#module-ge.media)           | Media download and video frame extraction.                                              |
+| [`memory`](_autosummary/ge.memory.html.md#module-ge.memory)         | GitHub-backed durable memory for autonomous agent execution.                            |
+| [`provenance`](_autosummary/ge.provenance.html.md#module-ge.provenance) | Post provenance: which identity an AI-authored GitHub post is signed as.                |
+| [`run`](_autosummary/ge.run.html.md#module-ge.run)               | Autonomous-execution runner — Layer 3.                                                  |
+| [`status`](_autosummary/ge.status.html.md#module-ge.status)         | GitHub's native issue statuses: read, set and search them.                              |
+| [`util`](_autosummary/ge.util.html.md#module-ge.util)             | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |
 
 
 # _autosummary/ge.media.html.md
@@ -1455,7 +1468,7 @@ The [`github_memory()`](_autosummary/ge.memory.html.md#ge.memory.github_memory) 
 | [`TriageEntry`](_autosummary/ge.memory.html.md#ge.memory.TriageEntry)(ref, verdict[, order, ...])           | A cross-repo triage backlog entry.                                                         |
 | [`Decision`](_autosummary/ge.memory.html.md#ge.memory.Decision)(summary[, rationale, metadata, ...])     | A logged decision (rendered as a tagged comment on an issue/PR).                           |
 | [`RoadmapStore`](_autosummary/ge.memory.html.md#ge.memory.RoadmapStore)(repo, issue_number, \*[, cache_dir]) | A `MutableMapping[task_id, TaskRecord]` over a roadmap issue.                              |
-| [`DecisionLog`](_autosummary/ge.memory.html.md#ge.memory.DecisionLog)(repo, target_number, \*[, cache_dir]) | Append-only iterable of [`Decision`](_autosummary/ge.memory.html.md#ge.memory.Decision) records. |
+| [`DecisionLog`](_autosummary/ge.memory.html.md#ge.memory.DecisionLog)(repo, target_number, \*[, ...])       | Append-only iterable of [`Decision`](_autosummary/ge.memory.html.md#ge.memory.Decision) records. |
 | [`TriageBacklog`](_autosummary/ge.memory.html.md#ge.memory.TriageBacklog)(repo, tracking_issue, \*[, ...])    | Cross-repo triage backlog.                                                                 |
 
 ### *class* ge.memory.Decision(summary, rationale='', metadata=dict(), created_at=None, url=None)
@@ -1464,7 +1477,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.memory.DecisionLog(repo, target_number, , cache_dir=None)
+### *class* ge.memory.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 
@@ -1608,6 +1621,168 @@ requires `triage_issue` (the tracking issue holding the JSON block).
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`object`](https://docs.python.org/3/builtins/functions.html#object)]
 
 
+# _autosummary/ge.provenance.html.md
+
+# ge.provenance
+
+Post provenance: which identity an AI-authored GitHub post is signed as.
+
+Every post ge makes is one of two classes:
+
+- `relayed`: the operator directed it and it is their work. It always goes out as
+  the operator: the `gh` account, as written. Issues filed from the operator’s
+  records ([`ge.batch`](_autosummary/ge.batch.html.md#module-ge.batch)), status changes ([`ge.status`](_autosummary/ge.status.html.md#module-ge.status)) and the shared
+  roadmap and triage bodies ([`ge.memory`](_autosummary/ge.memory.html.md#module-ge.memory)) are relayed.
+- `ai`: the agent’s own words: a question it asks or closes in [`ge.qa`](_autosummary/ge.qa.html.md#module-ge.qa), a
+  decision it logs in [`ge.memory.DecisionLog`](_autosummary/ge.memory.html.md#ge.memory.DecisionLog). How it is signed is the one
+  setting, `GE_POST_PROVENANCE`:
+
+| Mode       | An `ai` post is                                                                                                                                                                                                     |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` | posted by the `gh` account, as written. **The default**: ge’s<br/>behaviour before this setting existed.                                                                                                            |
+| `footer`   | posted by the `gh` account, signed with a footer, so a reader<br/>(and [`ge.qa`](_autosummary/ge.qa.html.md#module-ge.qa)) can tell the agent’s posts from the<br/>operator’s on a single account. |
+| `token`    | posted with the token in `GE_AI_GH_TOKEN`: a second account’s<br/>token, or a GitHub App installation token (the app is then the<br/>author; such a token expires after an hour, so it suits short<br/>runs only).  |
+
+In `footer` and `token` modes an `ai` post ends with a signature: an invisible
+marker ([`AI_MARKER`](_autosummary/ge.provenance.html.md#ge.provenance.AI_MARKER)), then the footer in `footer` mode. [`is_ai_post()`](_autosummary/ge.provenance.html.md#ge.provenance.is_ai_post)
+recognises it whatever the account.
+
+Callers resolve the settings once ([`resolve_settings()`](_autosummary/ge.provenance.html.md#ge.provenance.resolve_settings), which also checks that
+`token` mode has its token) and pass them to [`sign()`](_autosummary/ge.provenance.html.md#ge.provenance.sign) and [`gh_env()`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env).
+
+```pycon
+>>> s = ProvenanceSettings(mode="footer")
+>>> signed = sign("Squash or rebase?", settings=s)
+>>> is_ai_post(signed), unsign(signed)
+(True, 'Squash or rebase?')
+>>> sign("Squash or rebase?", settings=ProvenanceSettings())
+'Squash or rebase?'
+>>> sign("Filed for you.", post_class="relayed", settings=s)
+'Filed for you.'
+```
+
+### Module Attributes
+
+| [`MODE_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.MODE_ENV)   | `operator` (default), `footer` or `token`.                          |
+|-------------------------------------------------------------|---------------------------------------------------------------------|
+| [`TOKEN_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_ENV)  | Where `token` mode reads the AI identity's token from.              |
+| [`AI_MARKER`](_autosummary/ge.provenance.html.md#ge.provenance.AI_MARKER)  | Invisible on GitHub; starts the signature of an AI-originated post. |
+
+### Functions
+
+| [`gh_env`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env)(\*[, post_class, settings, environ])   | The environment `gh` runs with for this post, or `None` for the default.                                                                      |
+|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`is_ai_post`](_autosummary/ge.provenance.html.md#ge.provenance.is_ai_post)(body)                              | Does this post end with the signature [`sign()`](_autosummary/ge.provenance.html.md#ge.provenance.sign) adds?                                           |
+| [`resolve_settings`](_autosummary/ge.provenance.html.md#ge.provenance.resolve_settings)([settings, environ])         | `settings`, or the environment's; raises at once when `token` mode has no token, so a run fails when it starts rather than at its first post. |
+| [`settings_from_env`](_autosummary/ge.provenance.html.md#ge.provenance.settings_from_env)([environ])                  | The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).                                                                          |
+| [`sign`](_autosummary/ge.provenance.html.md#ge.provenance.sign)(body, \*[, post_class, settings])        | The body to post: unchanged unless an `ai` post in a non-default mode.                                                                        |
+| [`unsign`](_autosummary/ge.provenance.html.md#ge.provenance.unsign)(body)                                  | The body as written: everything from the signature on removed.                                                                                |
+
+### Classes
+
+| [`ProvenanceSettings`](_autosummary/ge.provenance.html.md#ge.provenance.ProvenanceSettings)([mode, footer, token_env])   | How `ai` posts are signed.   |
+|--------------------------------------------------------------------------------------------------|------------------------------|
+
+### ge.provenance.AI_MARKER *= '<!-- ge:ai-post -->'*
+
+Invisible on GitHub; starts the signature of an AI-originated post.
+
+### ge.provenance.MODE_ENV *= 'GE_POST_PROVENANCE'*
+
+`operator` (default), `footer` or `token`.
+
+* **Type:**
+  The setting
+
+### *class* ge.provenance.ProvenanceSettings(mode='operator', footer="<sub>Posted by an AI agent on the operator's behalf.</sub>", token_env='GE_AI_GH_TOKEN')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+How `ai` posts are signed. [`settings_from_env()`](_autosummary/ge.provenance.html.md#ge.provenance.settings_from_env) reads the setting;
+`footer` and `token_env` are for callers that construct settings themselves.
+
+### ge.provenance.TOKEN_ENV *= 'GE_AI_GH_TOKEN'*
+
+Where `token` mode reads the AI identity’s token from.
+
+### ge.provenance.gh_env(, post_class='ai', settings=None, environ=None)
+
+The environment `gh` runs with for this post, or `None` for the default.
+
+`token` mode puts the AI identity’s token in `GH_TOKEN` and
+`GH_ENTERPRISE_TOKEN` (which `gh` prefers over its stored login) for
+`ai` posts.
+
+```pycon
+>>> gh_env(settings=ProvenanceSettings()) is None
+True
+>>> env = gh_env(settings=ProvenanceSettings(mode='token'), environ={'GE_AI_GH_TOKEN': 't0k'})
+>>> env['GH_TOKEN'], env['GH_ENTERPRISE_TOKEN']
+('t0k', 't0k')
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### ge.provenance.is_ai_post(body)
+
+Does this post end with the signature [`sign()`](_autosummary/ge.provenance.html.md#ge.provenance.sign) adds?
+
+Only a marker in the signature position counts (at most one line after it), so
+a reply that quotes an AI post and goes on is still the person’s own.
+
+```pycon
+>>> is_ai_post('b\n\n<!-- ge:ai-post -->\n<sub>by a bot</sub>')
+True
+>>> is_ai_post('> b\n> <!-- ge:ai-post -->\n\nUse B.\nThanks.')
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### ge.provenance.resolve_settings(settings=None, , environ=None)
+
+`settings`, or the environment’s; raises at once when `token` mode has
+no token, so a run fails when it starts rather than at its first post.
+
+* **Return type:**
+  [`ProvenanceSettings`](_autosummary/ge.provenance.html.md#ge.provenance.ProvenanceSettings)
+
+### ge.provenance.settings_from_env(environ=None)
+
+The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).
+
+```pycon
+>>> settings_from_env({}).mode
+'operator'
+>>> settings_from_env({'GE_POST_PROVENANCE': ' Footer '}).mode
+'footer'
+```
+
+* **Return type:**
+  [`ProvenanceSettings`](_autosummary/ge.provenance.html.md#ge.provenance.ProvenanceSettings)
+
+### ge.provenance.sign(body, , post_class='ai', settings=None)
+
+The body to post: unchanged unless an `ai` post in a non-default mode.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### ge.provenance.unsign(body)
+
+The body as written: everything from the signature on removed.
+
+```pycon
+>>> unsign(sign('a', settings=ProvenanceSettings(mode='footer', footer='old')))
+'a'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
 # _autosummary/ge.qa.html.md
 
 # ge.qa
@@ -1669,7 +1844,7 @@ Everything goes through the `gh` CLI (GraphQL: Discussions have no REST API).
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`answered`](_autosummary/ge.qa.html.md#ge.qa.answered)(repo, \*\*kwargs)                        | Open questions that have an answer: act on each, [`close()`](_autosummary/ge.qa.html.md#ge.qa.close) it, then say what you did (closing first means a crash in between never acts twice). |
 | [`ask`](_autosummary/ge.qa.html.md#ge.qa.ask)(repo, title, body, \*[, mention, ...])        | Open one Discussion for one question; return its `id`, `number`, `url`, `title` and `reused`.                                                                                                  |
-| [`close`](_autosummary/ge.qa.html.md#ge.qa.close)(repo, number, \*[, reason])                 | Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).                                                                                                                               |
+| [`close`](_autosummary/ge.qa.html.md#ge.qa.close)(repo, number, \*[, reason, provenance])     | Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).                                                                                                                               |
 | [`collaborator_reply`](_autosummary/ge.qa.html.md#ge.qa.collaborator_reply)(comment, question)             | Default `accept_reply`: a reply by an owner, member or collaborator who is not the asker.                                                                                                      |
 | [`find_answer`](_autosummary/ge.qa.html.md#ge.qa.find_answer)(question, \*[, accept_reply])         | The answer to a raw question node, or `None` while there is none.                                                                                                                              |
 | [`mention_line`](_autosummary/ge.qa.html.md#ge.qa.mention_line)(logins)                              | The line that names whoever should answer (`@` added where missing).                                                                                                                           |
@@ -1735,14 +1910,15 @@ what you did (closing first means a crash in between never acts twice).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### ge.qa.ask(repo, title, body, , mention=(), category='Q&A', title_prefix='', reuse=True)
+### ge.qa.ask(repo, title, body, , mention=(), category='Q&A', title_prefix='', reuse=True, provenance=None)
 
 Open one Discussion for one question; return its `id`, `number`, `url`,
 `title` and `reused`.
 
 With `reuse` (the default), an open question in the category with the same
 title is returned instead of asking again, so an agent that retries after a
-crash does not post the question twice.
+crash does not post the question twice. `provenance` overrides the
+`GE_POST_PROVENANCE` setting for this post.
 
 ```pycon
 >>> # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])
@@ -1751,7 +1927,7 @@ crash does not post the question twice.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ge.qa.close(repo, number, , reason='RESOLVED')
+### ge.qa.close(repo, number, , reason='RESOLVED', provenance=None)
 
 Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).
 
@@ -1761,7 +1937,8 @@ Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).
 ### ge.qa.collaborator_reply(comment, question)
 
 Default `accept_reply`: a reply by an owner, member or collaborator who is
-not the asker.
+not the asker. For a signed question the asker is the agent’s signed posts,
+whatever the account, so the operator’s own plain reply counts.
 
 ```pycon
 >>> q = {'author': {'login': 'bot'}}
@@ -2287,7 +2464,7 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`extract_media_urls`](_autosummary/ge.util.html.md#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](_autosummary/ge.util.html.md#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
 | [`gh_auth_token`](_autosummary/ge.util.html.md#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
-| [`gh_graphql`](_autosummary/ge.util.html.md#ge.util.gh_graphql)(query, \*\*variables)               | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
+| [`gh_graphql`](_autosummary/ge.util.html.md#ge.util.gh_graphql)(query, \*[, process_env])           | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](_autosummary/ge.util.html.md#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](_autosummary/ge.util.html.md#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_repo_spec`](_autosummary/ge.util.html.md#ge.util.parse_repo_spec)(repo_spec)                     | Parse 'owner/repo' or full GitHub URL into (owner, repo).                     |
@@ -2348,13 +2525,14 @@ Returns list of dicts with keys: url, alt, kind (‘image’, ‘video’, or �
 'image'
 ```
 
-### ge.util.gh_api(endpoint, , method='GET', params=None, paginate=False, raw=False, body=None)
+### ge.util.gh_api(endpoint, , method='GET', params=None, paginate=False, raw=False, body=None, process_env=None)
 
 Call the GitHub REST API via gh CLI.
 
 *params* are sent as string fields (`-f`); *body*, a JSON-serialisable
 mapping, is sent as the request body instead, for lists and integers
-(labels, ids).
+(labels, ids). *process_env*, when given, is the environment `gh` runs with
+(see [`ge.provenance.gh_env()`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env)).
 
 ```pycon
 >>> # gh_api('repos/octocat/Hello-World/issues/1')
@@ -2369,7 +2547,7 @@ Get the current gh auth token for authenticated downloads.
 >>> # token = gh_auth_token()
 ```
 
-### ge.util.gh_graphql(query, \*\*variables)
+### ge.util.gh_graphql(query, , process_env=None, \*\*variables)
 
 Run a GraphQL query or mutation via `gh api graphql`; return its `data`.
 
@@ -2378,6 +2556,8 @@ types. A reply carrying `errors` raises [`GraphQLError`](_autosummary/ge.util.ht
 ([`GraphQLNotFound`](_autosummary/ge.util.html.md#ge.util.GraphQLNotFound) when everything missing was simply not found), so a
 partial answer is never mistaken for a whole one. `gh` exits non-zero on
 such a reply; its JSON is still read, so the error says what GitHub said.
+*process_env* is the environment `gh` runs with (so no GraphQL variable may
+be called `process_env`).
 
 ```pycon
 >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
@@ -2479,18 +2659,16 @@ Replace media URLs in markdown with local file paths.
 
 # About this build
 
-This documentation was built on **2026-12-05 17:09 UTC** from commit <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46</code></a> on branch <code>main</code>, for **ge 0.1.27** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 17:21 UTC** from commit <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c9</code></a> on branch <code>main</code>, for **ge 0.1.28** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.27) is behind the latest release on PyPI (0.1.28): `pip install ge` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2"><code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c94836404fff60a1882cec5e1285f85aa45</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -2501,9 +2679,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/47546085825">47546085825</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/47547191784">47547191784</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>cb0ab46b2e911aff01e3127fc466e0bfe77566e2</code> (in the history of the built commit) |
+| Event commit | <code>fcf56c94836404fff60a1882cec5e1285f85aa45</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2528,13 +2706,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, newer than the documented version (0.1.27).
+Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout cb0ab46b2e911aff01e3127fc466e0bfe77566e2
+git checkout fcf56c94836404fff60a1882cec5e1285f85aa45
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

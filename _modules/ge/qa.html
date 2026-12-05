@@ -121,6 +121,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.github.html">ge.github</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.media.html">ge.media</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.memory.html">ge.memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.provenance.html">ge.provenance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.run.html">ge.run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.status.html">ge.status</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/ge.util.html">ge.util</a></li>
@@ -218,466 +219,501 @@
 </span><span id="line-42">
 </span><span id="line-43"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Optional</span>
 </span><span id="line-44">
-</span><span id="line-45"><span class="kn">from</span><span class="w"> </span><span class="nn">ge.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">gh_graphql</span><span class="p">,</span> <span class="n">parse_repo_spec</span>
-</span><span id="line-46">
-</span><span id="line-47"><span class="n">DEFAULT_CATEGORY</span> <span class="o">=</span> <span class="s2">"Q&amp;A"</span>
-</span><span id="line-48"><span class="sd">"""The Discussion category questions go to. It must be *answerable* (GitHub's</span>
-</span><span id="line-49"><span class="sd">"Question / Answer" format), which is what gives a question its answer slot."""</span>
-</span><span id="line-50">
-</span><span id="line-51"><span class="n">TRUSTED_ASSOCIATIONS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"OWNER"</span><span class="p">,</span> <span class="s2">"MEMBER"</span><span class="p">,</span> <span class="s2">"COLLABORATOR"</span><span class="p">})</span>
-</span><span id="line-52"><span class="sd">"""Author associations whose replies count as answers by default."""</span>
+</span><span id="line-45"><span class="kn">from</span><span class="w"> </span><span class="nn">ge.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-46">    <span class="n">ProvenanceSettings</span><span class="p">,</span>
+</span><span id="line-47">    <span class="n">gh_env</span><span class="p">,</span>
+</span><span id="line-48">    <span class="n">is_ai_post</span><span class="p">,</span>
+</span><span id="line-49">    <span class="n">resolve_settings</span><span class="p">,</span>
+</span><span id="line-50">    <span class="n">sign</span><span class="p">,</span>
+</span><span id="line-51"><span class="p">)</span>
+</span><span id="line-52"><span class="kn">from</span><span class="w"> </span><span class="nn">ge.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">gh_graphql</span><span class="p">,</span> <span class="n">parse_repo_spec</span>
 </span><span id="line-53">
-</span><span id="line-54"><span class="n">DEFAULT_COMMENT_WINDOW</span> <span class="o">=</span> <span class="mi">20</span>
-</span><span id="line-55"><span class="sd">"""How many of a question's latest top-level comments are read to look for a reply."""</span>
-</span><span id="line-56">
-</span><span id="line-57"><span class="n">DEFAULT_REPLY_WINDOW</span> <span class="o">=</span> <span class="mi">10</span>
-</span><span id="line-58"><span class="sd">"""How many of each comment's latest threaded replies are read."""</span>
-</span><span id="line-59">
-</span><span id="line-60"><span class="n">DEFAULT_LIMIT</span> <span class="o">=</span> <span class="mi">50</span>
-</span><span id="line-61"><span class="sd">"""How many questions a listing returns at most (after its status filter)."""</span>
-</span><span id="line-62">
-</span><span id="line-63"><span class="n">DEFAULT_CLOSE_REASON</span> <span class="o">=</span> <span class="s2">"RESOLVED"</span>
-</span><span id="line-64">
-</span><span id="line-65"><span class="n">CLOSE_REASONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"RESOLVED"</span><span class="p">,</span> <span class="s2">"OUTDATED"</span><span class="p">,</span> <span class="s2">"DUPLICATE"</span><span class="p">)</span>
-</span><span id="line-66"><span class="sd">"""GitHub's ``DiscussionCloseReason`` values."""</span>
-</span><span id="line-67">
-</span><span id="line-68"><span class="n">QUESTION_STATUSES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"unanswered"</span><span class="p">,</span> <span class="s2">"answered"</span><span class="p">,</span> <span class="s2">"closed"</span><span class="p">)</span>
-</span><span id="line-69"><span class="sd">"""What :func:`questions` reports for each question (see the module table)."""</span>
-</span><span id="line-70">
-</span><span id="line-71"><span class="n">_PAGE_SIZE</span> <span class="o">=</span> <span class="mi">25</span>  <span class="c1"># GitHub caps a page at 100; each question brings comments and replies.</span>
-</span><span id="line-72">
-</span><span id="line-73"><span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">dict</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span>
-</span><span id="line-74"><span class="sd">"""``accept_reply(comment, question) -&gt; bool``: does this reply answer the question?"""</span>
-</span><span id="line-75">
-</span><span id="line-76">
-</span><span id="line-77"><span class="c1"># --------------------------------------------------------------------------- queries</span>
-</span><span id="line-78">
-</span><span id="line-79"><span class="n">_COMMENT_FIELDS</span> <span class="o">=</span> <span class="s2">"id url body createdAt authorAssociation author { login }"</span>
-</span><span id="line-80">
-</span><span id="line-81"><span class="n">_QUESTION_FIELDS</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
-</span><span id="line-82"><span class="s2">  id number title url body createdAt closed</span>
-</span><span id="line-83"><span class="s2">  author </span><span class="se">{{</span><span class="s2"> login </span><span class="se">}}</span>
-</span><span id="line-84"><span class="s2">  category </span><span class="se">{{</span><span class="s2"> name </span><span class="se">}}</span>
-</span><span id="line-85"><span class="s2">  answer </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
-</span><span id="line-86"><span class="s2">  comments(last: $comments) </span><span class="se">{{</span>
-</span><span id="line-87"><span class="s2">    nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> replies(last: $replies) </span><span class="se">{{</span><span class="s2"> nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span><span class="s2"> </span><span class="se">}}</span><span class="s2"> </span><span class="se">}}</span>
-</span><span id="line-88"><span class="s2">  </span><span class="se">}}</span>
-</span><span id="line-89"><span class="s2">"""</span>
-</span><span id="line-90">
-</span><span id="line-91"><span class="n">_CATEGORIES_QUERY</span> <span class="o">=</span> <span class="s2">"""</span>
-</span><span id="line-92"><span class="s2">query($owner: String!, $name: String!) {</span>
-</span><span id="line-93"><span class="s2">  repository(owner: $owner, name: $name) {</span>
-</span><span id="line-94"><span class="s2">    id</span>
-</span><span id="line-95"><span class="s2">    discussionCategories(first: 50) { nodes { id name slug isAnswerable } }</span>
-</span><span id="line-96"><span class="s2">  }</span>
-</span><span id="line-97"><span class="s2">}</span>
-</span><span id="line-98"><span class="s2">"""</span>
-</span><span id="line-99">
-</span><span id="line-100"><span class="n">_QUESTIONS_QUERY</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
-</span><span id="line-101"><span class="s2">query($owner: String!, $name: String!, $category: ID!, $states: [DiscussionState!],</span>
-</span><span id="line-102"><span class="s2">      $first: Int!, $after: String, $comments: Int!, $replies: Int!) </span><span class="se">{{</span>
-</span><span id="line-103"><span class="s2">  repository(owner: $owner, name: $name) </span><span class="se">{{</span>
-</span><span id="line-104"><span class="s2">    discussions(categoryId: $category, states: $states, first: $first, after: $after,</span>
-</span><span id="line-105"><span class="s2">                orderBy: </span><span class="se">{{</span><span class="s2">field: CREATED_AT, direction: DESC</span><span class="se">}}</span><span class="s2">) </span><span class="se">{{</span>
-</span><span id="line-106"><span class="s2">      pageInfo </span><span class="se">{{</span><span class="s2"> hasNextPage endCursor </span><span class="se">}}</span>
-</span><span id="line-107"><span class="s2">      nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_QUESTION_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
-</span><span id="line-108"><span class="s2">    </span><span class="se">}}</span>
-</span><span id="line-109"><span class="s2">  </span><span class="se">}}</span>
-</span><span id="line-110"><span class="se">}}</span>
-</span><span id="line-111"><span class="s2">"""</span>
-</span><span id="line-112">
-</span><span id="line-113"><span class="n">_QUESTION_QUERY</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
-</span><span id="line-114"><span class="s2">query($owner: String!, $name: String!, $number: Int!, $comments: Int!,</span>
-</span><span id="line-115"><span class="s2">      $replies: Int!) </span><span class="se">{{</span>
-</span><span id="line-116"><span class="s2">  repository(owner: $owner, name: $name) </span><span class="se">{{</span>
-</span><span id="line-117"><span class="s2">    discussion(number: $number) </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_QUESTION_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
-</span><span id="line-118"><span class="s2">  </span><span class="se">}}</span>
-</span><span id="line-119"><span class="se">}}</span>
-</span><span id="line-120"><span class="s2">"""</span>
-</span><span id="line-121">
-</span><span id="line-122"><span class="n">_ASK_MUTATION</span> <span class="o">=</span> <span class="s2">"""</span>
-</span><span id="line-123"><span class="s2">mutation($repo: ID!, $category: ID!, $title: String!, $body: String!) {</span>
-</span><span id="line-124"><span class="s2">  createDiscussion(input: {repositoryId: $repo, categoryId: $category,</span>
-</span><span id="line-125"><span class="s2">                           title: $title, body: $body}) {</span>
-</span><span id="line-126"><span class="s2">    discussion { id number title url }</span>
-</span><span id="line-127"><span class="s2">  }</span>
-</span><span id="line-128"><span class="s2">}</span>
-</span><span id="line-129"><span class="s2">"""</span>
-</span><span id="line-130">
-</span><span id="line-131"><span class="n">_CLOSE_MUTATION</span> <span class="o">=</span> <span class="s2">"""</span>
-</span><span id="line-132"><span class="s2">mutation($id: ID!, $reason: DiscussionCloseReason!) {</span>
-</span><span id="line-133"><span class="s2">  closeDiscussion(input: {discussionId: $id, reason: $reason}) {</span>
-</span><span id="line-134"><span class="s2">    discussion { id number url closed closedAt }</span>
-</span><span id="line-135"><span class="s2">  }</span>
-</span><span id="line-136"><span class="s2">}</span>
-</span><span id="line-137"><span class="s2">"""</span>
-</span><span id="line-138">
-</span><span id="line-139">
-</span><span id="line-140"><span class="c1"># ----------------------------------------------------------------------- pure helpers</span>
-</span><span id="line-141">
-</span><span id="line-142">
-</span><span id="line-143"><span class="k">def</span><span class="w"> </span><span class="nf">_login</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-144">    <span class="k">return</span> <span class="p">((</span><span class="n">node</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"login"</span><span class="p">)</span>
+</span><span id="line-54"><span class="n">DEFAULT_CATEGORY</span> <span class="o">=</span> <span class="s2">"Q&amp;A"</span>
+</span><span id="line-55"><span class="sd">"""The Discussion category questions go to. It must be *answerable* (GitHub's</span>
+</span><span id="line-56"><span class="sd">"Question / Answer" format), which is what gives a question its answer slot."""</span>
+</span><span id="line-57">
+</span><span id="line-58"><span class="n">TRUSTED_ASSOCIATIONS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"OWNER"</span><span class="p">,</span> <span class="s2">"MEMBER"</span><span class="p">,</span> <span class="s2">"COLLABORATOR"</span><span class="p">})</span>
+</span><span id="line-59"><span class="sd">"""Author associations whose replies count as answers by default."""</span>
+</span><span id="line-60">
+</span><span id="line-61"><span class="n">DEFAULT_COMMENT_WINDOW</span> <span class="o">=</span> <span class="mi">20</span>
+</span><span id="line-62"><span class="sd">"""How many of a question's latest top-level comments are read to look for a reply."""</span>
+</span><span id="line-63">
+</span><span id="line-64"><span class="n">DEFAULT_REPLY_WINDOW</span> <span class="o">=</span> <span class="mi">10</span>
+</span><span id="line-65"><span class="sd">"""How many of each comment's latest threaded replies are read."""</span>
+</span><span id="line-66">
+</span><span id="line-67"><span class="n">DEFAULT_LIMIT</span> <span class="o">=</span> <span class="mi">50</span>
+</span><span id="line-68"><span class="sd">"""How many questions a listing returns at most (after its status filter)."""</span>
+</span><span id="line-69">
+</span><span id="line-70"><span class="n">DEFAULT_CLOSE_REASON</span> <span class="o">=</span> <span class="s2">"RESOLVED"</span>
+</span><span id="line-71">
+</span><span id="line-72"><span class="n">CLOSE_REASONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"RESOLVED"</span><span class="p">,</span> <span class="s2">"OUTDATED"</span><span class="p">,</span> <span class="s2">"DUPLICATE"</span><span class="p">)</span>
+</span><span id="line-73"><span class="sd">"""GitHub's ``DiscussionCloseReason`` values."""</span>
+</span><span id="line-74">
+</span><span id="line-75"><span class="n">QUESTION_STATUSES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"unanswered"</span><span class="p">,</span> <span class="s2">"answered"</span><span class="p">,</span> <span class="s2">"closed"</span><span class="p">)</span>
+</span><span id="line-76"><span class="sd">"""What :func:`questions` reports for each question (see the module table)."""</span>
+</span><span id="line-77">
+</span><span id="line-78"><span class="n">_PAGE_SIZE</span> <span class="o">=</span> <span class="mi">25</span>  <span class="c1"># GitHub caps a page at 100; each question brings comments and replies.</span>
+</span><span id="line-79">
+</span><span id="line-80"><span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">dict</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span>
+</span><span id="line-81"><span class="sd">"""``accept_reply(comment, question) -&gt; bool``: does this reply answer the question?"""</span>
+</span><span id="line-82">
+</span><span id="line-83">
+</span><span id="line-84"><span class="c1"># --------------------------------------------------------------------------- queries</span>
+</span><span id="line-85">
+</span><span id="line-86"><span class="n">_COMMENT_FIELDS</span> <span class="o">=</span> <span class="s2">"id url body createdAt authorAssociation author { login }"</span>
+</span><span id="line-87">
+</span><span id="line-88"><span class="n">_QUESTION_FIELDS</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
+</span><span id="line-89"><span class="s2">  id number title url body createdAt closed</span>
+</span><span id="line-90"><span class="s2">  author </span><span class="se">{{</span><span class="s2"> login </span><span class="se">}}</span>
+</span><span id="line-91"><span class="s2">  category </span><span class="se">{{</span><span class="s2"> name </span><span class="se">}}</span>
+</span><span id="line-92"><span class="s2">  answer </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
+</span><span id="line-93"><span class="s2">  comments(last: $comments) </span><span class="se">{{</span>
+</span><span id="line-94"><span class="s2">    nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> replies(last: $replies) </span><span class="se">{{</span><span class="s2"> nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_COMMENT_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span><span class="s2"> </span><span class="se">}}</span><span class="s2"> </span><span class="se">}}</span>
+</span><span id="line-95"><span class="s2">  </span><span class="se">}}</span>
+</span><span id="line-96"><span class="s2">"""</span>
+</span><span id="line-97">
+</span><span id="line-98"><span class="n">_CATEGORIES_QUERY</span> <span class="o">=</span> <span class="s2">"""</span>
+</span><span id="line-99"><span class="s2">query($owner: String!, $name: String!) {</span>
+</span><span id="line-100"><span class="s2">  repository(owner: $owner, name: $name) {</span>
+</span><span id="line-101"><span class="s2">    id</span>
+</span><span id="line-102"><span class="s2">    discussionCategories(first: 50) { nodes { id name slug isAnswerable } }</span>
+</span><span id="line-103"><span class="s2">  }</span>
+</span><span id="line-104"><span class="s2">}</span>
+</span><span id="line-105"><span class="s2">"""</span>
+</span><span id="line-106">
+</span><span id="line-107"><span class="n">_QUESTIONS_QUERY</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
+</span><span id="line-108"><span class="s2">query($owner: String!, $name: String!, $category: ID!, $states: [DiscussionState!],</span>
+</span><span id="line-109"><span class="s2">      $first: Int!, $after: String, $comments: Int!, $replies: Int!) </span><span class="se">{{</span>
+</span><span id="line-110"><span class="s2">  repository(owner: $owner, name: $name) </span><span class="se">{{</span>
+</span><span id="line-111"><span class="s2">    discussions(categoryId: $category, states: $states, first: $first, after: $after,</span>
+</span><span id="line-112"><span class="s2">                orderBy: </span><span class="se">{{</span><span class="s2">field: CREATED_AT, direction: DESC</span><span class="se">}}</span><span class="s2">) </span><span class="se">{{</span>
+</span><span id="line-113"><span class="s2">      pageInfo </span><span class="se">{{</span><span class="s2"> hasNextPage endCursor </span><span class="se">}}</span>
+</span><span id="line-114"><span class="s2">      nodes </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_QUESTION_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
+</span><span id="line-115"><span class="s2">    </span><span class="se">}}</span>
+</span><span id="line-116"><span class="s2">  </span><span class="se">}}</span>
+</span><span id="line-117"><span class="se">}}</span>
+</span><span id="line-118"><span class="s2">"""</span>
+</span><span id="line-119">
+</span><span id="line-120"><span class="n">_QUESTION_QUERY</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
+</span><span id="line-121"><span class="s2">query($owner: String!, $name: String!, $number: Int!, $comments: Int!,</span>
+</span><span id="line-122"><span class="s2">      $replies: Int!) </span><span class="se">{{</span>
+</span><span id="line-123"><span class="s2">  repository(owner: $owner, name: $name) </span><span class="se">{{</span>
+</span><span id="line-124"><span class="s2">    discussion(number: $number) </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">_QUESTION_FIELDS</span><span class="si">}</span><span class="s2"> </span><span class="se">}}</span>
+</span><span id="line-125"><span class="s2">  </span><span class="se">}}</span>
+</span><span id="line-126"><span class="se">}}</span>
+</span><span id="line-127"><span class="s2">"""</span>
+</span><span id="line-128">
+</span><span id="line-129"><span class="n">_ASK_MUTATION</span> <span class="o">=</span> <span class="s2">"""</span>
+</span><span id="line-130"><span class="s2">mutation($repo: ID!, $category: ID!, $title: String!, $body: String!) {</span>
+</span><span id="line-131"><span class="s2">  createDiscussion(input: {repositoryId: $repo, categoryId: $category,</span>
+</span><span id="line-132"><span class="s2">                           title: $title, body: $body}) {</span>
+</span><span id="line-133"><span class="s2">    discussion { id number title url }</span>
+</span><span id="line-134"><span class="s2">  }</span>
+</span><span id="line-135"><span class="s2">}</span>
+</span><span id="line-136"><span class="s2">"""</span>
+</span><span id="line-137">
+</span><span id="line-138"><span class="n">_CLOSE_MUTATION</span> <span class="o">=</span> <span class="s2">"""</span>
+</span><span id="line-139"><span class="s2">mutation($id: ID!, $reason: DiscussionCloseReason!) {</span>
+</span><span id="line-140"><span class="s2">  closeDiscussion(input: {discussionId: $id, reason: $reason}) {</span>
+</span><span id="line-141"><span class="s2">    discussion { id number url closed closedAt }</span>
+</span><span id="line-142"><span class="s2">  }</span>
+</span><span id="line-143"><span class="s2">}</span>
+</span><span id="line-144"><span class="s2">"""</span>
 </span><span id="line-145">
 </span><span id="line-146">
+</span><span id="line-147"><span class="c1"># ----------------------------------------------------------------------- pure helpers</span>
+</span><span id="line-148">
+</span><span id="line-149">
+</span><span id="line-150"><span class="k">def</span><span class="w"> </span><span class="nf">_login</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-151">    <span class="k">return</span> <span class="p">((</span><span class="n">node</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"login"</span><span class="p">)</span>
+</span><span id="line-152">
+</span><span id="line-153">
+</span><span id="line-154"><span class="k">def</span><span class="w"> </span><span class="nf">_signed</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-155"><span class="w">    </span><span class="sd">"""Was the question posted with a provenance signature (:mod:`ge.provenance`)?</span>
+</span><span id="line-156"><span class="sd">    Then the agent's posts are told apart by that signature, not by the login, so</span>
+</span><span id="line-157"><span class="sd">    an operator who shares the agent's account can answer it with a plain reply."""</span>
+</span><span id="line-158">    <span class="k">return</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">))</span>
+</span><span id="line-159">
+</span><span id="line-160">
+</span><span id="line-161"><span class="k">def</span><span class="w"> </span><span class="nf">_by_asker</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-162">    <span class="k">if</span> <span class="n">_signed</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
+</span><span id="line-163">        <span class="k">return</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">))</span>
+</span><span id="line-164">    <span class="n">asker</span> <span class="o">=</span> <span class="n">_login</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+</span><span id="line-165">    <span class="k">return</span> <span class="n">asker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span> <span class="o">==</span> <span class="n">asker</span>
+</span><span id="line-166">
+</span><span id="line-167">
 <div class="viewcode-block" id="collaborator_reply">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.collaborator_reply">[docs]</a>
-</span><span id="line-147"><span class="k">def</span><span class="w"> </span><span class="nf">collaborator_reply</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-148"><span class="w">    </span><span class="sd">"""Default ``accept_reply``: a reply by an owner, member or collaborator who is</span>
-</span><span id="line-149"><span class="sd">    not the asker.</span>
-</span><span id="line-150">
-</span><span id="line-151"><span class="sd">    &gt;&gt;&gt; q = {'author': {'login': 'bot'}}</span>
-</span><span id="line-152"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER'}, q)</span>
-</span><span id="line-153"><span class="sd">    True</span>
-</span><span id="line-154"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'bot'}, 'authorAssociation': 'OWNER'}, q)</span>
-</span><span id="line-155"><span class="sd">    False</span>
-</span><span id="line-156"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'zed'}, 'authorAssociation': 'NONE'}, q)</span>
-</span><span id="line-157"><span class="sd">    False</span>
-</span><span id="line-158"><span class="sd">    """</span>
-</span><span id="line-159">    <span class="n">author</span> <span class="o">=</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span>
-</span><span id="line-160">    <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-161">        <span class="n">author</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="line-162">        <span class="ow">and</span> <span class="n">author</span> <span class="o">!=</span> <span class="n">_login</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
-</span><span id="line-163">        <span class="ow">and</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authorAssociation"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">TRUSTED_ASSOCIATIONS</span>
-</span><span id="line-164">    <span class="p">)</span></div>
+</span><span id="line-168"><span class="k">def</span><span class="w"> </span><span class="nf">collaborator_reply</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-169"><span class="w">    </span><span class="sd">"""Default ``accept_reply``: a reply by an owner, member or collaborator who is</span>
+</span><span id="line-170"><span class="sd">    not the asker. For a signed question the asker is the agent's signed posts,</span>
+</span><span id="line-171"><span class="sd">    whatever the account, so the operator's own plain reply counts.</span>
+</span><span id="line-172">
+</span><span id="line-173"><span class="sd">    &gt;&gt;&gt; q = {'author': {'login': 'bot'}}</span>
+</span><span id="line-174"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER'}, q)</span>
+</span><span id="line-175"><span class="sd">    True</span>
+</span><span id="line-176"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'bot'}, 'authorAssociation': 'OWNER'}, q)</span>
+</span><span id="line-177"><span class="sd">    False</span>
+</span><span id="line-178"><span class="sd">    &gt;&gt;&gt; collaborator_reply({'author': {'login': 'zed'}, 'authorAssociation': 'NONE'}, q)</span>
+</span><span id="line-179"><span class="sd">    False</span>
+</span><span id="line-180"><span class="sd">    """</span>
+</span><span id="line-181">    <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-182">        <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="line-183">        <span class="ow">and</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authorAssociation"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">TRUSTED_ASSOCIATIONS</span>
+</span><span id="line-184">        <span class="ow">and</span> <span class="ow">not</span> <span class="n">_by_asker</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="n">question</span><span class="p">)</span>
+</span><span id="line-185">    <span class="p">)</span></div>
 
-</span><span id="line-165">
-</span><span id="line-166">
+</span><span id="line-186">
+</span><span id="line-187">
 <div class="viewcode-block" id="replies_from">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.replies_from">[docs]</a>
-</span><span id="line-167"><span class="k">def</span><span class="w"> </span><span class="nf">replies_from</span><span class="p">(</span><span class="o">*</span><span class="n">logins</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcceptReply</span><span class="p">:</span>
-</span><span id="line-168"><span class="w">    </span><span class="sd">"""An ``accept_reply`` that accepts replies only from these people.</span>
-</span><span id="line-169">
-</span><span id="line-170"><span class="sd">    &gt;&gt;&gt; accept = replies_from('@ana')</span>
-</span><span id="line-171"><span class="sd">    &gt;&gt;&gt; accept({'author': {'login': 'ana'}}, {'author': {'login': 'bot'}})</span>
-</span><span id="line-172"><span class="sd">    True</span>
-</span><span id="line-173"><span class="sd">    &gt;&gt;&gt; accept({'author': {'login': 'bo'}}, {'author': {'login': 'bot'}})</span>
-</span><span id="line-174"><span class="sd">    False</span>
-</span><span id="line-175"><span class="sd">    &gt;&gt;&gt; replies_from('@')({'author': None}, {'author': {'login': 'bot'}})</span>
-</span><span id="line-176"><span class="sd">    False</span>
-</span><span id="line-177"><span class="sd">    """</span>
-</span><span id="line-178">    <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">logins</span><span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
-</span><span id="line-179">
-</span><span id="line-180">    <span class="k">def</span><span class="w"> </span><span class="nf">accept</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-181">        <span class="n">author</span> <span class="o">=</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span>
-</span><span id="line-182">        <span class="k">return</span> <span class="n">author</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">author</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">wanted</span>
-</span><span id="line-183">
-</span><span id="line-184">    <span class="k">return</span> <span class="n">accept</span></div>
+</span><span id="line-188"><span class="k">def</span><span class="w"> </span><span class="nf">replies_from</span><span class="p">(</span><span class="o">*</span><span class="n">logins</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcceptReply</span><span class="p">:</span>
+</span><span id="line-189"><span class="w">    </span><span class="sd">"""An ``accept_reply`` that accepts replies only from these people.</span>
+</span><span id="line-190">
+</span><span id="line-191"><span class="sd">    &gt;&gt;&gt; accept = replies_from('@ana')</span>
+</span><span id="line-192"><span class="sd">    &gt;&gt;&gt; accept({'author': {'login': 'ana'}}, {'author': {'login': 'bot'}})</span>
+</span><span id="line-193"><span class="sd">    True</span>
+</span><span id="line-194"><span class="sd">    &gt;&gt;&gt; accept({'author': {'login': 'bo'}}, {'author': {'login': 'bot'}})</span>
+</span><span id="line-195"><span class="sd">    False</span>
+</span><span id="line-196"><span class="sd">    &gt;&gt;&gt; replies_from('@')({'author': None}, {'author': {'login': 'bot'}})</span>
+</span><span id="line-197"><span class="sd">    False</span>
+</span><span id="line-198"><span class="sd">    """</span>
+</span><span id="line-199">    <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">logins</span><span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span id="line-200">
+</span><span id="line-201">    <span class="k">def</span><span class="w"> </span><span class="nf">accept</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-202">        <span class="n">author</span> <span class="o">=</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span>
+</span><span id="line-203">        <span class="k">return</span> <span class="n">author</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">author</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">wanted</span>
+</span><span id="line-204">
+</span><span id="line-205">    <span class="k">return</span> <span class="n">accept</span></div>
 
-</span><span id="line-185">
-</span><span id="line-186">
-</span><span id="line-187"><span class="k">def</span><span class="w"> </span><span class="nf">_answer_record</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-188">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-189">        <span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span>
-</span><span id="line-190">        <span class="s2">"body"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span id="line-191">        <span class="s2">"author"</span><span class="p">:</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">),</span>
-</span><span id="line-192">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">),</span>
-</span><span id="line-193">        <span class="s2">"created_at"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">),</span>
-</span><span id="line-194">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span>
-</span><span id="line-195">    <span class="p">}</span>
-</span><span id="line-196">
-</span><span id="line-197">
+</span><span id="line-206">
+</span><span id="line-207">
+</span><span id="line-208"><span class="k">def</span><span class="w"> </span><span class="nf">_answer_record</span><span class="p">(</span><span class="n">comment</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-209">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-210">        <span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span>
+</span><span id="line-211">        <span class="s2">"body"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span id="line-212">        <span class="s2">"author"</span><span class="p">:</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">),</span>
+</span><span id="line-213">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">),</span>
+</span><span id="line-214">        <span class="s2">"created_at"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">),</span>
+</span><span id="line-215">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span>
+</span><span id="line-216">    <span class="p">}</span>
+</span><span id="line-217">
+</span><span id="line-218">
 <div class="viewcode-block" id="thread">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.thread">[docs]</a>
-</span><span id="line-198"><span class="k">def</span><span class="w"> </span><span class="nf">thread</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-199"><span class="w">    </span><span class="sd">"""A raw question's comments and their threaded replies, oldest first.</span>
-</span><span id="line-200">
-</span><span id="line-201"><span class="sd">    &gt;&gt;&gt; q = {'comments': {'nodes': [</span>
-</span><span id="line-202"><span class="sd">    ...     {'createdAt': '1', 'body': 'a', 'replies': {'nodes': [{'createdAt': '3', 'body': 'c'}]}},</span>
-</span><span id="line-203"><span class="sd">    ...     {'createdAt': '2', 'body': 'b'}]}}</span>
-</span><span id="line-204"><span class="sd">    &gt;&gt;&gt; [c['body'] for c in thread(q)]</span>
-</span><span id="line-205"><span class="sd">    ['a', 'b', 'c']</span>
-</span><span id="line-206"><span class="sd">    """</span>
-</span><span id="line-207">    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-208">    <span class="k">for</span> <span class="n">comment</span> <span class="ow">in</span> <span class="p">((</span><span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"comments"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[]:</span>
-</span><span id="line-209">        <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span>
-</span><span id="line-210">        <span class="n">found</span><span class="o">.</span><span class="n">extend</span><span class="p">(((</span><span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"replies"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[])</span>
-</span><span id="line-211">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span></div>
+</span><span id="line-219"><span class="k">def</span><span class="w"> </span><span class="nf">thread</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-220"><span class="w">    </span><span class="sd">"""A raw question's comments and their threaded replies, oldest first.</span>
+</span><span id="line-221">
+</span><span id="line-222"><span class="sd">    &gt;&gt;&gt; q = {'comments': {'nodes': [</span>
+</span><span id="line-223"><span class="sd">    ...     {'createdAt': '1', 'body': 'a', 'replies': {'nodes': [{'createdAt': '3', 'body': 'c'}]}},</span>
+</span><span id="line-224"><span class="sd">    ...     {'createdAt': '2', 'body': 'b'}]}}</span>
+</span><span id="line-225"><span class="sd">    &gt;&gt;&gt; [c['body'] for c in thread(q)]</span>
+</span><span id="line-226"><span class="sd">    ['a', 'b', 'c']</span>
+</span><span id="line-227"><span class="sd">    """</span>
+</span><span id="line-228">    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-229">    <span class="k">for</span> <span class="n">comment</span> <span class="ow">in</span> <span class="p">((</span><span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"comments"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[]:</span>
+</span><span id="line-230">        <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span>
+</span><span id="line-231">        <span class="n">found</span><span class="o">.</span><span class="n">extend</span><span class="p">(((</span><span class="n">comment</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"replies"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[])</span>
+</span><span id="line-232">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span></div>
 
-</span><span id="line-212">
-</span><span id="line-213">
+</span><span id="line-233">
+</span><span id="line-234">
 <div class="viewcode-block" id="find_answer">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.find_answer">[docs]</a>
-</span><span id="line-214"><span class="k">def</span><span class="w"> </span><span class="nf">find_answer</span><span class="p">(</span>
-</span><span id="line-215">    <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span>
-</span><span id="line-216"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-217"><span class="w">    </span><span class="sd">"""The answer to a raw question node, or ``None`` while there is none.</span>
-</span><span id="line-218">
-</span><span id="line-219"><span class="sd">    The marked answer wins. Otherwise the latest reply ``accept_reply`` accepts,</span>
-</span><span id="line-220"><span class="sd">    unless the asker has commented after it (the ball is back with the answerer).</span>
-</span><span id="line-221"><span class="sd">    """</span>
-</span><span id="line-222">    <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"answer"</span><span class="p">):</span>
-</span><span id="line-223">        <span class="k">return</span> <span class="n">_answer_record</span><span class="p">(</span><span class="n">question</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">],</span> <span class="s2">"chosen"</span><span class="p">)</span>
-</span><span id="line-224">    <span class="n">asker</span> <span class="o">=</span> <span class="n">_login</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
-</span><span id="line-225">    <span class="k">for</span> <span class="n">comment</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">thread</span><span class="p">(</span><span class="n">question</span><span class="p">)):</span>
-</span><span id="line-226">        <span class="k">if</span> <span class="n">accept_reply</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
-</span><span id="line-227">            <span class="k">return</span> <span class="n">_answer_record</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="s2">"reply"</span><span class="p">)</span>
-</span><span id="line-228">        <span class="k">if</span> <span class="n">asker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_login</span><span class="p">(</span><span class="n">comment</span><span class="p">)</span> <span class="o">==</span> <span class="n">asker</span><span class="p">:</span>
-</span><span id="line-229">            <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-230">    <span class="k">return</span> <span class="kc">None</span></div>
+</span><span id="line-235"><span class="k">def</span><span class="w"> </span><span class="nf">find_answer</span><span class="p">(</span>
+</span><span id="line-236">    <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span>
+</span><span id="line-237"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-238"><span class="w">    </span><span class="sd">"""The answer to a raw question node, or ``None`` while there is none.</span>
+</span><span id="line-239">
+</span><span id="line-240"><span class="sd">    The marked answer wins. Otherwise the latest reply ``accept_reply`` accepts,</span>
+</span><span id="line-241"><span class="sd">    unless the asker has commented after it (the ball is back with the answerer).</span>
+</span><span id="line-242"><span class="sd">    """</span>
+</span><span id="line-243">    <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"answer"</span><span class="p">):</span>
+</span><span id="line-244">        <span class="k">return</span> <span class="n">_answer_record</span><span class="p">(</span><span class="n">question</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">],</span> <span class="s2">"chosen"</span><span class="p">)</span>
+</span><span id="line-245">    <span class="k">for</span> <span class="n">comment</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">thread</span><span class="p">(</span><span class="n">question</span><span class="p">)):</span>
+</span><span id="line-246">        <span class="k">if</span> <span class="n">accept_reply</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+</span><span id="line-247">            <span class="k">return</span> <span class="n">_answer_record</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="s2">"reply"</span><span class="p">)</span>
+</span><span id="line-248">        <span class="k">if</span> <span class="n">_by_asker</span><span class="p">(</span><span class="n">comment</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+</span><span id="line-249">            <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-250">    <span class="k">return</span> <span class="kc">None</span></div>
 
-</span><span id="line-231">
-</span><span id="line-232">
+</span><span id="line-251">
+</span><span id="line-252">
 <div class="viewcode-block" id="question_status">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.question_status">[docs]</a>
-</span><span id="line-233"><span class="k">def</span><span class="w"> </span><span class="nf">question_status</span><span class="p">(</span>
-</span><span id="line-234">    <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span>
-</span><span id="line-235"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-236"><span class="w">    </span><span class="sd">"""``closed``, ``answered`` or ``unanswered`` (see the module table)."""</span>
-</span><span id="line-237">    <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"closed"</span><span class="p">):</span>
-</span><span id="line-238">        <span class="k">return</span> <span class="s2">"closed"</span>
-</span><span id="line-239">    <span class="k">if</span> <span class="n">find_answer</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">):</span>
-</span><span id="line-240">        <span class="k">return</span> <span class="s2">"answered"</span>
-</span><span id="line-241">    <span class="k">return</span> <span class="s2">"unanswered"</span></div>
+</span><span id="line-253"><span class="k">def</span><span class="w"> </span><span class="nf">question_status</span><span class="p">(</span>
+</span><span id="line-254">    <span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span>
+</span><span id="line-255"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-256"><span class="w">    </span><span class="sd">"""``closed``, ``answered`` or ``unanswered`` (see the module table)."""</span>
+</span><span id="line-257">    <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"closed"</span><span class="p">):</span>
+</span><span id="line-258">        <span class="k">return</span> <span class="s2">"closed"</span>
+</span><span id="line-259">    <span class="k">if</span> <span class="n">find_answer</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">):</span>
+</span><span id="line-260">        <span class="k">return</span> <span class="s2">"answered"</span>
+</span><span id="line-261">    <span class="k">return</span> <span class="s2">"unanswered"</span></div>
 
-</span><span id="line-242">
-</span><span id="line-243">
+</span><span id="line-262">
+</span><span id="line-263">
 <div class="viewcode-block" id="mention_line">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.mention_line">[docs]</a>
-</span><span id="line-244"><span class="k">def</span><span class="w"> </span><span class="nf">mention_line</span><span class="p">(</span><span class="n">logins</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-245"><span class="w">    </span><span class="sd">"""The line that names whoever should answer (``@`` added where missing)."""</span>
-</span><span id="line-246">    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"@</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s1">'@'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">logins</span> <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"@ "</span><span class="p">)]</span>
-</span><span id="line-247">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"For </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">:"</span> <span class="k">if</span> <span class="n">names</span> <span class="k">else</span> <span class="s2">""</span></div>
+</span><span id="line-264"><span class="k">def</span><span class="w"> </span><span class="nf">mention_line</span><span class="p">(</span><span class="n">logins</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-265"><span class="w">    </span><span class="sd">"""The line that names whoever should answer (``@`` added where missing)."""</span>
+</span><span id="line-266">    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"@</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s1">'@'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">logins</span> <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"@ "</span><span class="p">)]</span>
+</span><span id="line-267">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"For </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">:"</span> <span class="k">if</span> <span class="n">names</span> <span class="k">else</span> <span class="s2">""</span></div>
 
-</span><span id="line-248">
-</span><span id="line-249">
+</span><span id="line-268">
+</span><span id="line-269">
 <div class="viewcode-block" id="question_body">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.question_body">[docs]</a>
-</span><span id="line-250"><span class="k">def</span><span class="w"> </span><span class="nf">question_body</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mention</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-251"><span class="w">    </span><span class="sd">"""The posted body: the mention line first, so the answerer sees it is theirs.</span>
-</span><span id="line-252">
-</span><span id="line-253"><span class="sd">    &gt;&gt;&gt; question_body('Squash or rebase?', mention=['ana'])</span>
-</span><span id="line-254"><span class="sd">    'For @ana:\\n\\nSquash or rebase?'</span>
-</span><span id="line-255"><span class="sd">    &gt;&gt;&gt; question_body('Squash or rebase?')</span>
-</span><span id="line-256"><span class="sd">    'Squash or rebase?'</span>
-</span><span id="line-257"><span class="sd">    """</span>
-</span><span id="line-258">    <span class="n">head</span> <span class="o">=</span> <span class="n">mention_line</span><span class="p">(</span><span class="n">mention</span><span class="p">)</span>
-</span><span id="line-259">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">head</span> <span class="k">else</span> <span class="n">body</span></div>
+</span><span id="line-270"><span class="k">def</span><span class="w"> </span><span class="nf">question_body</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mention</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-271"><span class="w">    </span><span class="sd">"""The posted body: the mention line first, so the answerer sees it is theirs.</span>
+</span><span id="line-272">
+</span><span id="line-273"><span class="sd">    &gt;&gt;&gt; question_body('Squash or rebase?', mention=['ana'])</span>
+</span><span id="line-274"><span class="sd">    'For @ana:\\n\\nSquash or rebase?'</span>
+</span><span id="line-275"><span class="sd">    &gt;&gt;&gt; question_body('Squash or rebase?')</span>
+</span><span id="line-276"><span class="sd">    'Squash or rebase?'</span>
+</span><span id="line-277"><span class="sd">    """</span>
+</span><span id="line-278">    <span class="n">head</span> <span class="o">=</span> <span class="n">mention_line</span><span class="p">(</span><span class="n">mention</span><span class="p">)</span>
+</span><span id="line-279">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">head</span> <span class="k">else</span> <span class="n">body</span></div>
 
-</span><span id="line-260">
-</span><span id="line-261">
-</span><span id="line-262"><span class="k">def</span><span class="w"> </span><span class="nf">_record</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-263">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-264">        <span class="s2">"number"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"number"</span><span class="p">),</span>
-</span><span id="line-265">        <span class="s2">"title"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span>
-</span><span id="line-266">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">),</span>
-</span><span id="line-267">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span>
-</span><span id="line-268">        <span class="s2">"author"</span><span class="p">:</span> <span class="n">_login</span><span class="p">(</span><span class="n">question</span><span class="p">),</span>
-</span><span id="line-269">        <span class="s2">"created_at"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">),</span>
-</span><span id="line-270">        <span class="s2">"category"</span><span class="p">:</span> <span class="p">(</span><span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"category"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">),</span>
-</span><span id="line-271">        <span class="s2">"status"</span><span class="p">:</span> <span class="n">question_status</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">),</span>
-</span><span id="line-272">        <span class="s2">"answer"</span><span class="p">:</span> <span class="n">find_answer</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">),</span>
-</span><span id="line-273">        <span class="s2">"body"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span id="line-274">    <span class="p">}</span>
-</span><span id="line-275">
-</span><span id="line-276">
-</span><span id="line-277"><span class="c1"># ------------------------------------------------------------------------- gh access</span>
-</span><span id="line-278">
-</span><span id="line-279">
-</span><span id="line-280"><span class="k">def</span><span class="w"> </span><span class="nf">_mutate</span><span class="p">(</span><span class="n">mutation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">variables</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-281"><span class="w">    </span><span class="sd">"""Every write of this module goes through here (one place for post provenance)."""</span>
-</span><span id="line-282">    <span class="k">return</span> <span class="n">gh_graphql</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="o">**</span><span class="n">variables</span><span class="p">)</span>
-</span><span id="line-283">
-</span><span id="line-284">
+</span><span id="line-280">
+</span><span id="line-281">
+</span><span id="line-282"><span class="k">def</span><span class="w"> </span><span class="nf">_record</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-283">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-284">        <span class="s2">"number"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"number"</span><span class="p">),</span>
+</span><span id="line-285">        <span class="s2">"title"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span>
+</span><span id="line-286">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">),</span>
+</span><span id="line-287">        <span class="s2">"id"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span>
+</span><span id="line-288">        <span class="s2">"author"</span><span class="p">:</span> <span class="n">_login</span><span class="p">(</span><span class="n">question</span><span class="p">),</span>
+</span><span id="line-289">        <span class="s2">"created_at"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"createdAt"</span><span class="p">),</span>
+</span><span id="line-290">        <span class="s2">"category"</span><span class="p">:</span> <span class="p">(</span><span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"category"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">),</span>
+</span><span id="line-291">        <span class="s2">"status"</span><span class="p">:</span> <span class="n">question_status</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">),</span>
+</span><span id="line-292">        <span class="s2">"answer"</span><span class="p">:</span> <span class="n">find_answer</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">),</span>
+</span><span id="line-293">        <span class="s2">"body"</span><span class="p">:</span> <span class="n">question</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span id="line-294">    <span class="p">}</span>
+</span><span id="line-295">
+</span><span id="line-296">
+</span><span id="line-297"><span class="c1"># ------------------------------------------------------------------------- gh access</span>
+</span><span id="line-298">
+</span><span id="line-299">
+</span><span id="line-300"><span class="k">def</span><span class="w"> </span><span class="nf">_mutate</span><span class="p">(</span><span class="n">mutation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">provenance</span><span class="p">:</span> <span class="n">ProvenanceSettings</span><span class="p">,</span> <span class="o">**</span><span class="n">variables</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-301"><span class="w">    </span><span class="sd">"""Every write of this module goes through here, as an AI-originated post</span>
+</span><span id="line-302"><span class="sd">    (:mod:`ge.provenance` decides the identity)."""</span>
+</span><span id="line-303">    <span class="n">env</span> <span class="o">=</span> <span class="n">gh_env</span><span class="p">(</span><span class="n">post_class</span><span class="o">=</span><span class="s2">"ai"</span><span class="p">,</span> <span class="n">settings</span><span class="o">=</span><span class="n">provenance</span><span class="p">)</span>
+</span><span id="line-304">    <span class="k">return</span> <span class="n">gh_graphql</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="n">process_env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span> <span class="o">**</span><span class="n">variables</span><span class="p">)</span>
+</span><span id="line-305">
+</span><span id="line-306">
 <div class="viewcode-block" id="question_category">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.question_category">[docs]</a>
-</span><span id="line-285"><span class="k">def</span><span class="w"> </span><span class="nf">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-286"><span class="w">    </span><span class="sd">"""The repository id and the answerable category questions go to.</span>
-</span><span id="line-287">
-</span><span id="line-288"><span class="sd">    Raises ``ValueError`` naming the categories that exist when *category* is</span>
-</span><span id="line-289"><span class="sd">    missing or not answerable (Discussions off, or no Q&amp;A-format category).</span>
-</span><span id="line-290"><span class="sd">    """</span>
-</span><span id="line-291">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
-</span><span id="line-292">    <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span><span class="n">_CATEGORIES_QUERY</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-293">    <span class="n">repository</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="line-294">    <span class="n">nodes</span> <span class="o">=</span> <span class="p">(</span><span class="n">repository</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussionCategories"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-</span><span id="line-295">    <span class="n">wanted</span> <span class="o">=</span> <span class="n">category</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-296">    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
-</span><span id="line-297">        <span class="k">if</span> <span class="n">wanted</span> <span class="ow">in</span> <span class="p">(</span><span class="n">node</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">node</span><span class="p">[</span><span class="s2">"slug"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()):</span>
-</span><span id="line-298">            <span class="k">if</span> <span class="ow">not</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"isAnswerable"</span><span class="p">):</span>
-</span><span id="line-299">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-300">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: the </span><span class="si">{</span><span class="n">node</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> category is not answerable; "</span>
-</span><span id="line-301">                    <span class="s2">"use a category in GitHub's Question / Answer format."</span>
-</span><span id="line-302">                <span class="p">)</span>
-</span><span id="line-303">            <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-304">                <span class="s2">"repository_id"</span><span class="p">:</span> <span class="n">repository</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
-</span><span id="line-305">                <span class="s2">"id"</span><span class="p">:</span> <span class="n">node</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
-</span><span id="line-306">                <span class="s2">"name"</span><span class="p">:</span> <span class="n">node</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
-</span><span id="line-307">            <span class="p">}</span>
-</span><span id="line-308">    <span class="n">answerable</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">nodes</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"isAnswerable"</span><span class="p">)]</span>
-</span><span id="line-309">    <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-310">        <span class="sa">f</span><span class="s2">"Answerable categories: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">answerable</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
-</span><span id="line-311">        <span class="k">if</span> <span class="n">answerable</span>
-</span><span id="line-312">        <span class="k">else</span> <span class="s2">"Enable Discussions (Settings &gt; Features) and keep a Q&amp;A category."</span>
-</span><span id="line-313">    <span class="p">)</span>
-</span><span id="line-314">    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: no discussion category </span><span class="si">{</span><span class="n">category</span><span class="si">!r}</span><span class="s2">. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span id="line-307"><span class="k">def</span><span class="w"> </span><span class="nf">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-308"><span class="w">    </span><span class="sd">"""The repository id and the answerable category questions go to.</span>
+</span><span id="line-309">
+</span><span id="line-310"><span class="sd">    Raises ``ValueError`` naming the categories that exist when *category* is</span>
+</span><span id="line-311"><span class="sd">    missing or not answerable (Discussions off, or no Q&amp;A-format category).</span>
+</span><span id="line-312"><span class="sd">    """</span>
+</span><span id="line-313">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
+</span><span id="line-314">    <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span><span class="n">_CATEGORIES_QUERY</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-315">    <span class="n">repository</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="line-316">    <span class="n">nodes</span> <span class="o">=</span> <span class="p">(</span><span class="n">repository</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussionCategories"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+</span><span id="line-317">    <span class="n">wanted</span> <span class="o">=</span> <span class="n">category</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-318">    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+</span><span id="line-319">        <span class="k">if</span> <span class="n">wanted</span> <span class="ow">in</span> <span class="p">(</span><span class="n">node</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">node</span><span class="p">[</span><span class="s2">"slug"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()):</span>
+</span><span id="line-320">            <span class="k">if</span> <span class="ow">not</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"isAnswerable"</span><span class="p">):</span>
+</span><span id="line-321">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-322">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: the </span><span class="si">{</span><span class="n">node</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> category is not answerable; "</span>
+</span><span id="line-323">                    <span class="s2">"use a category in GitHub's Question / Answer format."</span>
+</span><span id="line-324">                <span class="p">)</span>
+</span><span id="line-325">            <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-326">                <span class="s2">"repository_id"</span><span class="p">:</span> <span class="n">repository</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+</span><span id="line-327">                <span class="s2">"id"</span><span class="p">:</span> <span class="n">node</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+</span><span id="line-328">                <span class="s2">"name"</span><span class="p">:</span> <span class="n">node</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+</span><span id="line-329">            <span class="p">}</span>
+</span><span id="line-330">    <span class="n">answerable</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">nodes</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"isAnswerable"</span><span class="p">)]</span>
+</span><span id="line-331">    <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-332">        <span class="sa">f</span><span class="s2">"Answerable categories: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">answerable</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+</span><span id="line-333">        <span class="k">if</span> <span class="n">answerable</span>
+</span><span id="line-334">        <span class="k">else</span> <span class="s2">"Enable Discussions (Settings &gt; Features) and keep a Q&amp;A category."</span>
+</span><span id="line-335">    <span class="p">)</span>
+</span><span id="line-336">    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: no discussion category </span><span class="si">{</span><span class="n">category</span><span class="si">!r}</span><span class="s2">. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
-</span><span id="line-315">
-</span><span id="line-316">
+</span><span id="line-337">
+</span><span id="line-338">
 <div class="viewcode-block" id="ask">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.ask">[docs]</a>
-</span><span id="line-317"><span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span>
-</span><span id="line-318">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-319">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-320">    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-321">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-322">    <span class="n">mention</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="line-323">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">,</span>
-</span><span id="line-324">    <span class="n">title_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-325">    <span class="n">reuse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="line-326"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-327"><span class="w">    </span><span class="sd">"""Open one Discussion for one question; return its ``id``, ``number``, ``url``,</span>
-</span><span id="line-328"><span class="sd">    ``title`` and ``reused``.</span>
-</span><span id="line-329">
-</span><span id="line-330"><span class="sd">    With ``reuse`` (the default), an open question in the category with the same</span>
-</span><span id="line-331"><span class="sd">    title is returned instead of asking again, so an agent that retries after a</span>
-</span><span id="line-332"><span class="sd">    crash does not post the question twice.</span>
-</span><span id="line-333">
-</span><span id="line-334"><span class="sd">    &gt;&gt;&gt; # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])</span>
-</span><span id="line-335"><span class="sd">    """</span>
-</span><span id="line-336">    <span class="n">full_title</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">title_prefix</span><span class="si">}{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-337">    <span class="k">if</span> <span class="ow">not</span> <span class="n">full_title</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">body</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span id="line-338">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a question needs a title and a body"</span><span class="p">)</span>
-</span><span id="line-339">    <span class="n">target</span> <span class="o">=</span> <span class="n">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">)</span>
-</span><span id="line-340">    <span class="k">if</span> <span class="n">reuse</span><span class="p">:</span>
-</span><span id="line-341">        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">questions</span><span class="p">(</span>
-</span><span id="line-342">            <span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">comment_window</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">reply_window</span><span class="o">=</span><span class="mi">1</span>
-</span><span id="line-343">        <span class="p">):</span>
-</span><span id="line-344">            <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="o">==</span> <span class="n">full_title</span><span class="p">:</span>
-</span><span id="line-345">                <span class="n">keys</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">)</span>
-</span><span id="line-346">                <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">},</span> <span class="s2">"reused"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
-</span><span id="line-347">    <span class="n">data</span> <span class="o">=</span> <span class="n">_mutate</span><span class="p">(</span>
-</span><span id="line-348">        <span class="n">_ASK_MUTATION</span><span class="p">,</span>
-</span><span id="line-349">        <span class="n">repo</span><span class="o">=</span><span class="n">target</span><span class="p">[</span><span class="s2">"repository_id"</span><span class="p">],</span>
-</span><span id="line-350">        <span class="n">category</span><span class="o">=</span><span class="n">target</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
-</span><span id="line-351">        <span class="n">title</span><span class="o">=</span><span class="n">full_title</span><span class="p">,</span>
-</span><span id="line-352">        <span class="n">body</span><span class="o">=</span><span class="n">question_body</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">mention</span><span class="o">=</span><span class="n">mention</span><span class="p">),</span>
-</span><span id="line-353">    <span class="p">)</span>
-</span><span id="line-354">    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">data</span><span class="p">[</span><span class="s2">"createDiscussion"</span><span class="p">][</span><span class="s2">"discussion"</span><span class="p">],</span> <span class="s2">"reused"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span></div>
+</span><span id="line-339"><span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span>
+</span><span id="line-340">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-341">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-342">    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-343">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-344">    <span class="n">mention</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="line-345">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">,</span>
+</span><span id="line-346">    <span class="n">title_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-347">    <span class="n">reuse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-348">    <span class="n">provenance</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-349"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-350"><span class="w">    </span><span class="sd">"""Open one Discussion for one question; return its ``id``, ``number``, ``url``,</span>
+</span><span id="line-351"><span class="sd">    ``title`` and ``reused``.</span>
+</span><span id="line-352">
+</span><span id="line-353"><span class="sd">    With ``reuse`` (the default), an open question in the category with the same</span>
+</span><span id="line-354"><span class="sd">    title is returned instead of asking again, so an agent that retries after a</span>
+</span><span id="line-355"><span class="sd">    crash does not post the question twice. ``provenance`` overrides the</span>
+</span><span id="line-356"><span class="sd">    ``GE_POST_PROVENANCE`` setting for this post.</span>
+</span><span id="line-357">
+</span><span id="line-358"><span class="sd">    &gt;&gt;&gt; # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])</span>
+</span><span id="line-359"><span class="sd">    """</span>
+</span><span id="line-360">    <span class="n">full_title</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">title_prefix</span><span class="si">}{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-361">    <span class="k">if</span> <span class="ow">not</span> <span class="n">full_title</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">body</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span id="line-362">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a question needs a title and a body"</span><span class="p">)</span>
+</span><span id="line-363">    <span class="n">provenance</span> <span class="o">=</span> <span class="n">resolve_settings</span><span class="p">(</span><span class="n">provenance</span><span class="p">)</span>
+</span><span id="line-364">    <span class="n">target</span> <span class="o">=</span> <span class="n">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">)</span>
+</span><span id="line-365">    <span class="k">if</span> <span class="n">reuse</span><span class="p">:</span>
+</span><span id="line-366">        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">questions</span><span class="p">(</span>
+</span><span id="line-367">            <span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">comment_window</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">reply_window</span><span class="o">=</span><span class="mi">1</span>
+</span><span id="line-368">        <span class="p">):</span>
+</span><span id="line-369">            <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="o">==</span> <span class="n">full_title</span><span class="p">:</span>
+</span><span id="line-370">                <span class="n">keys</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">)</span>
+</span><span id="line-371">                <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">},</span> <span class="s2">"reused"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</span><span id="line-372">    <span class="n">data</span> <span class="o">=</span> <span class="n">_mutate</span><span class="p">(</span>
+</span><span id="line-373">        <span class="n">_ASK_MUTATION</span><span class="p">,</span>
+</span><span id="line-374">        <span class="n">provenance</span><span class="o">=</span><span class="n">provenance</span><span class="p">,</span>
+</span><span id="line-375">        <span class="n">repo</span><span class="o">=</span><span class="n">target</span><span class="p">[</span><span class="s2">"repository_id"</span><span class="p">],</span>
+</span><span id="line-376">        <span class="n">category</span><span class="o">=</span><span class="n">target</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+</span><span id="line-377">        <span class="n">title</span><span class="o">=</span><span class="n">full_title</span><span class="p">,</span>
+</span><span id="line-378">        <span class="n">body</span><span class="o">=</span><span class="n">sign</span><span class="p">(</span><span class="n">question_body</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">mention</span><span class="o">=</span><span class="n">mention</span><span class="p">),</span> <span class="n">settings</span><span class="o">=</span><span class="n">provenance</span><span class="p">),</span>
+</span><span id="line-379">    <span class="p">)</span>
+</span><span id="line-380">    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">data</span><span class="p">[</span><span class="s2">"createDiscussion"</span><span class="p">][</span><span class="s2">"discussion"</span><span class="p">],</span> <span class="s2">"reused"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span></div>
 
-</span><span id="line-355">
-</span><span id="line-356">
+</span><span id="line-381">
+</span><span id="line-382">
 <div class="viewcode-block" id="questions">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.questions">[docs]</a>
-</span><span id="line-357"><span class="k">def</span><span class="w"> </span><span class="nf">questions</span><span class="p">(</span>
-</span><span id="line-358">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-359">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-360">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">,</span>
-</span><span id="line-361">    <span class="n">status</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-362">    <span class="n">include_closed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="line-363">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_LIMIT</span><span class="p">,</span>
-</span><span id="line-364">    <span class="n">comment_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_COMMENT_WINDOW</span><span class="p">,</span>
-</span><span id="line-365">    <span class="n">reply_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_REPLY_WINDOW</span><span class="p">,</span>
-</span><span id="line-366">    <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span><span class="p">,</span>
-</span><span id="line-367"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-368"><span class="w">    </span><span class="sd">"""The category's questions, newest first, each with its ``status`` and ``answer``.</span>
-</span><span id="line-369">
-</span><span id="line-370"><span class="sd">    ``status`` (``unanswered``, ``answered`` or ``closed``) keeps only those, and</span>
-</span><span id="line-371"><span class="sd">    ``limit`` counts what is returned, not what is scanned. Closed questions are</span>
-</span><span id="line-372"><span class="sd">    read only with ``include_closed`` (or ``status='closed'``).</span>
-</span><span id="line-373">
-</span><span id="line-374"><span class="sd">    &gt;&gt;&gt; # for q in questions('owner/repo'): print(q['status'], q['title'])</span>
-</span><span id="line-375"><span class="sd">    """</span>
-</span><span id="line-376">    <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">QUESTION_STATUSES</span><span class="p">:</span>
-</span><span id="line-377">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"status must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">QUESTION_STATUSES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-378">    <span class="n">include_closed</span> <span class="o">=</span> <span class="n">include_closed</span> <span class="ow">or</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"closed"</span>
-</span><span id="line-379">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
-</span><span id="line-380">    <span class="n">category_id</span> <span class="o">=</span> <span class="n">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">)[</span><span class="s2">"id"</span><span class="p">]</span>
-</span><span id="line-381">    <span class="n">states</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">include_closed</span> <span class="k">else</span> <span class="p">[</span><span class="s2">"OPEN"</span><span class="p">]</span>
-</span><span id="line-382">    <span class="n">after</span><span class="p">,</span> <span class="n">yielded</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
-</span><span id="line-383">    <span class="k">while</span> <span class="n">yielded</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="p">:</span>
-</span><span id="line-384">        <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span>
-</span><span id="line-385">            <span class="n">_QUESTIONS_QUERY</span><span class="p">,</span>
-</span><span id="line-386">            <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span>
-</span><span id="line-387">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-388">            <span class="n">category</span><span class="o">=</span><span class="n">category_id</span><span class="p">,</span>
-</span><span id="line-389">            <span class="n">states</span><span class="o">=</span><span class="n">states</span><span class="p">,</span>
-</span><span id="line-390">            <span class="n">first</span><span class="o">=</span><span class="n">_PAGE_SIZE</span> <span class="k">if</span> <span class="n">status</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">_PAGE_SIZE</span><span class="p">,</span> <span class="n">limit</span> <span class="o">-</span> <span class="n">yielded</span><span class="p">),</span>
-</span><span id="line-391">            <span class="n">after</span><span class="o">=</span><span class="n">after</span><span class="p">,</span>
-</span><span id="line-392">            <span class="n">comments</span><span class="o">=</span><span class="n">comment_window</span><span class="p">,</span>
-</span><span id="line-393">            <span class="n">replies</span><span class="o">=</span><span class="n">reply_window</span><span class="p">,</span>
-</span><span id="line-394">        <span class="p">)</span>
-</span><span id="line-395">        <span class="n">page</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussions"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="line-396">        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
-</span><span id="line-397">            <span class="k">if</span> <span class="n">yielded</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
-</span><span id="line-398">                <span class="k">return</span>
-</span><span id="line-399">            <span class="n">item</span> <span class="o">=</span> <span class="n">_record</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">)</span>
-</span><span id="line-400">            <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">item</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="n">status</span><span class="p">:</span>
-</span><span id="line-401">                <span class="k">yield</span> <span class="n">item</span>
-</span><span id="line-402">                <span class="n">yielded</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-403">        <span class="n">info</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pageInfo"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="line-404">        <span class="k">if</span> <span class="ow">not</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hasNextPage"</span><span class="p">):</span>
-</span><span id="line-405">            <span class="k">return</span>
-</span><span id="line-406">        <span class="n">after</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"endCursor"</span><span class="p">)</span></div>
+</span><span id="line-383"><span class="k">def</span><span class="w"> </span><span class="nf">questions</span><span class="p">(</span>
+</span><span id="line-384">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-385">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-386">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CATEGORY</span><span class="p">,</span>
+</span><span id="line-387">    <span class="n">status</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-388">    <span class="n">include_closed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="line-389">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_LIMIT</span><span class="p">,</span>
+</span><span id="line-390">    <span class="n">comment_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_COMMENT_WINDOW</span><span class="p">,</span>
+</span><span id="line-391">    <span class="n">reply_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_REPLY_WINDOW</span><span class="p">,</span>
+</span><span id="line-392">    <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span><span class="p">,</span>
+</span><span id="line-393"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-394"><span class="w">    </span><span class="sd">"""The category's questions, newest first, each with its ``status`` and ``answer``.</span>
+</span><span id="line-395">
+</span><span id="line-396"><span class="sd">    ``status`` (``unanswered``, ``answered`` or ``closed``) keeps only those, and</span>
+</span><span id="line-397"><span class="sd">    ``limit`` counts what is returned, not what is scanned. Closed questions are</span>
+</span><span id="line-398"><span class="sd">    read only with ``include_closed`` (or ``status='closed'``).</span>
+</span><span id="line-399">
+</span><span id="line-400"><span class="sd">    &gt;&gt;&gt; # for q in questions('owner/repo'): print(q['status'], q['title'])</span>
+</span><span id="line-401"><span class="sd">    """</span>
+</span><span id="line-402">    <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">QUESTION_STATUSES</span><span class="p">:</span>
+</span><span id="line-403">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"status must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">QUESTION_STATUSES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-404">    <span class="n">include_closed</span> <span class="o">=</span> <span class="n">include_closed</span> <span class="ow">or</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"closed"</span>
+</span><span id="line-405">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
+</span><span id="line-406">    <span class="n">category_id</span> <span class="o">=</span> <span class="n">question_category</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">)[</span><span class="s2">"id"</span><span class="p">]</span>
+</span><span id="line-407">    <span class="n">states</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">include_closed</span> <span class="k">else</span> <span class="p">[</span><span class="s2">"OPEN"</span><span class="p">]</span>
+</span><span id="line-408">    <span class="n">after</span><span class="p">,</span> <span class="n">yielded</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
+</span><span id="line-409">    <span class="k">while</span> <span class="n">yielded</span> <span class="o">&lt;</span> <span class="n">limit</span><span class="p">:</span>
+</span><span id="line-410">        <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span>
+</span><span id="line-411">            <span class="n">_QUESTIONS_QUERY</span><span class="p">,</span>
+</span><span id="line-412">            <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span>
+</span><span id="line-413">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-414">            <span class="n">category</span><span class="o">=</span><span class="n">category_id</span><span class="p">,</span>
+</span><span id="line-415">            <span class="n">states</span><span class="o">=</span><span class="n">states</span><span class="p">,</span>
+</span><span id="line-416">            <span class="n">first</span><span class="o">=</span><span class="n">_PAGE_SIZE</span> <span class="k">if</span> <span class="n">status</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">_PAGE_SIZE</span><span class="p">,</span> <span class="n">limit</span> <span class="o">-</span> <span class="n">yielded</span><span class="p">),</span>
+</span><span id="line-417">            <span class="n">after</span><span class="o">=</span><span class="n">after</span><span class="p">,</span>
+</span><span id="line-418">            <span class="n">comments</span><span class="o">=</span><span class="n">comment_window</span><span class="p">,</span>
+</span><span id="line-419">            <span class="n">replies</span><span class="o">=</span><span class="n">reply_window</span><span class="p">,</span>
+</span><span id="line-420">        <span class="p">)</span>
+</span><span id="line-421">        <span class="n">page</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussions"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="line-422">        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nodes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+</span><span id="line-423">            <span class="k">if</span> <span class="n">yielded</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+</span><span id="line-424">                <span class="k">return</span>
+</span><span id="line-425">            <span class="n">item</span> <span class="o">=</span> <span class="n">_record</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">)</span>
+</span><span id="line-426">            <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">item</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="n">status</span><span class="p">:</span>
+</span><span id="line-427">                <span class="k">yield</span> <span class="n">item</span>
+</span><span id="line-428">                <span class="n">yielded</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-429">        <span class="n">info</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pageInfo"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="line-430">        <span class="k">if</span> <span class="ow">not</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hasNextPage"</span><span class="p">):</span>
+</span><span id="line-431">            <span class="k">return</span>
+</span><span id="line-432">        <span class="n">after</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"endCursor"</span><span class="p">)</span></div>
 
-</span><span id="line-407">
-</span><span id="line-408">
+</span><span id="line-433">
+</span><span id="line-434">
 <div class="viewcode-block" id="unanswered">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.unanswered">[docs]</a>
-</span><span id="line-409"><span class="k">def</span><span class="w"> </span><span class="nf">unanswered</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-410"><span class="w">    </span><span class="sd">"""Open questions nothing answers yet (keywords as :func:`questions`)."""</span>
-</span><span id="line-411">    <span class="k">return</span> <span class="n">questions</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"unanswered"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+</span><span id="line-435"><span class="k">def</span><span class="w"> </span><span class="nf">unanswered</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-436"><span class="w">    </span><span class="sd">"""Open questions nothing answers yet (keywords as :func:`questions`)."""</span>
+</span><span id="line-437">    <span class="k">return</span> <span class="n">questions</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"unanswered"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
-</span><span id="line-412">
-</span><span id="line-413">
+</span><span id="line-438">
+</span><span id="line-439">
 <div class="viewcode-block" id="answered">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.answered">[docs]</a>
-</span><span id="line-414"><span class="k">def</span><span class="w"> </span><span class="nf">answered</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-415"><span class="w">    </span><span class="sd">"""Open questions that have an answer: act on each, :func:`close` it, then say</span>
-</span><span id="line-416"><span class="sd">    what you did (closing first means a crash in between never acts twice)."""</span>
-</span><span id="line-417">    <span class="k">return</span> <span class="n">questions</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"answered"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+</span><span id="line-440"><span class="k">def</span><span class="w"> </span><span class="nf">answered</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-441"><span class="w">    </span><span class="sd">"""Open questions that have an answer: act on each, :func:`close` it, then say</span>
+</span><span id="line-442"><span class="sd">    what you did (closing first means a crash in between never acts twice)."""</span>
+</span><span id="line-443">    <span class="k">return</span> <span class="n">questions</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"answered"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
-</span><span id="line-418">
-</span><span id="line-419">
+</span><span id="line-444">
+</span><span id="line-445">
 <div class="viewcode-block" id="question">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.question">[docs]</a>
-</span><span id="line-420"><span class="k">def</span><span class="w"> </span><span class="nf">question</span><span class="p">(</span>
-</span><span id="line-421">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-422">    <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span id="line-423">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-424">    <span class="n">comment_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_COMMENT_WINDOW</span><span class="p">,</span>
-</span><span id="line-425">    <span class="n">reply_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_REPLY_WINDOW</span><span class="p">,</span>
-</span><span id="line-426">    <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span><span class="p">,</span>
-</span><span id="line-427"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-428"><span class="w">    </span><span class="sd">"""One question by number, with its ``status`` and ``answer``.</span>
-</span><span id="line-429">
-</span><span id="line-430"><span class="sd">    Raises ``LookupError`` (:class:`ge.util.GraphQLNotFound`) when there is no</span>
-</span><span id="line-431"><span class="sd">    such repository or discussion.</span>
-</span><span id="line-432"><span class="sd">    """</span>
-</span><span id="line-433">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
-</span><span id="line-434">    <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span>
-</span><span id="line-435">        <span class="n">_QUESTION_QUERY</span><span class="p">,</span>
-</span><span id="line-436">        <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span>
-</span><span id="line-437">        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-438">        <span class="n">number</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="p">),</span>
-</span><span id="line-439">        <span class="n">comments</span><span class="o">=</span><span class="n">comment_window</span><span class="p">,</span>
-</span><span id="line-440">        <span class="n">replies</span><span class="o">=</span><span class="n">reply_window</span><span class="p">,</span>
-</span><span id="line-441">    <span class="p">)</span>
-</span><span id="line-442">    <span class="n">node</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussion"</span><span class="p">)</span>
-</span><span id="line-443">    <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># GitHub reports NOT_FOUND; kept for a reply without errors</span>
-</span><span id="line-444">        <span class="k">raise</span> <span class="ne">LookupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: no discussion #</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-445">    <span class="k">return</span> <span class="n">_record</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">)</span></div>
+</span><span id="line-446"><span class="k">def</span><span class="w"> </span><span class="nf">question</span><span class="p">(</span>
+</span><span id="line-447">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-448">    <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="line-449">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-450">    <span class="n">comment_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_COMMENT_WINDOW</span><span class="p">,</span>
+</span><span id="line-451">    <span class="n">reply_window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_REPLY_WINDOW</span><span class="p">,</span>
+</span><span id="line-452">    <span class="n">accept_reply</span><span class="p">:</span> <span class="n">AcceptReply</span> <span class="o">=</span> <span class="n">collaborator_reply</span><span class="p">,</span>
+</span><span id="line-453"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-454"><span class="w">    </span><span class="sd">"""One question by number, with its ``status`` and ``answer``.</span>
+</span><span id="line-455">
+</span><span id="line-456"><span class="sd">    Raises ``LookupError`` (:class:`ge.util.GraphQLNotFound`) when there is no</span>
+</span><span id="line-457"><span class="sd">    such repository or discussion.</span>
+</span><span id="line-458"><span class="sd">    """</span>
+</span><span id="line-459">    <span class="n">owner</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">parse_repo_spec</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
+</span><span id="line-460">    <span class="n">data</span> <span class="o">=</span> <span class="n">gh_graphql</span><span class="p">(</span>
+</span><span id="line-461">        <span class="n">_QUESTION_QUERY</span><span class="p">,</span>
+</span><span id="line-462">        <span class="n">owner</span><span class="o">=</span><span class="n">owner</span><span class="p">,</span>
+</span><span id="line-463">        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-464">        <span class="n">number</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="p">),</span>
+</span><span id="line-465">        <span class="n">comments</span><span class="o">=</span><span class="n">comment_window</span><span class="p">,</span>
+</span><span id="line-466">        <span class="n">replies</span><span class="o">=</span><span class="n">reply_window</span><span class="p">,</span>
+</span><span id="line-467">    <span class="p">)</span>
+</span><span id="line-468">    <span class="n">node</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"discussion"</span><span class="p">)</span>
+</span><span id="line-469">    <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># GitHub reports NOT_FOUND; kept for a reply without errors</span>
+</span><span id="line-470">        <span class="k">raise</span> <span class="ne">LookupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: no discussion #</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-471">    <span class="k">return</span> <span class="n">_record</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">accept_reply</span><span class="o">=</span><span class="n">accept_reply</span><span class="p">)</span></div>
 
-</span><span id="line-446">
-</span><span id="line-447">
+</span><span id="line-472">
+</span><span id="line-473">
 <div class="viewcode-block" id="answer">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.answer">[docs]</a>
-</span><span id="line-448"><span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-449"><span class="w">    </span><span class="sd">"""The answer to question *number*, or ``None`` while there is none."""</span>
-</span><span id="line-450">    <span class="k">return</span> <span class="n">question</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)[</span><span class="s2">"answer"</span><span class="p">]</span></div>
+</span><span id="line-474"><span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-475"><span class="w">    </span><span class="sd">"""The answer to question *number*, or ``None`` while there is none."""</span>
+</span><span id="line-476">    <span class="k">return</span> <span class="n">question</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)[</span><span class="s2">"answer"</span><span class="p">]</span></div>
 
-</span><span id="line-451">
-</span><span id="line-452">
+</span><span id="line-477">
+</span><span id="line-478">
 <div class="viewcode-block" id="close">
 <a class="viewcode-back" href="../../_autosummary/ge.qa.html#ge.qa.close">[docs]</a>
-</span><span id="line-453"><span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CLOSE_REASON</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-454"><span class="w">    </span><span class="sd">"""Close question *number* (``RESOLVED``, ``OUTDATED`` or ``DUPLICATE``)."""</span>
-</span><span id="line-455">    <span class="n">reason</span> <span class="o">=</span> <span class="n">reason</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-</span><span id="line-456">    <span class="k">if</span> <span class="n">reason</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CLOSE_REASONS</span><span class="p">:</span>
-</span><span id="line-457">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"reason must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CLOSE_REASONS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-458">    <span class="n">discussion_id</span> <span class="o">=</span> <span class="n">question</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="n">comment_window</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">reply_window</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="s2">"id"</span><span class="p">]</span>
-</span><span id="line-459">    <span class="n">data</span> <span class="o">=</span> <span class="n">_mutate</span><span class="p">(</span><span class="n">_CLOSE_MUTATION</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="n">discussion_id</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
-</span><span id="line-460">    <span class="k">return</span> <span class="n">data</span><span class="p">[</span><span class="s2">"closeDiscussion"</span><span class="p">][</span><span class="s2">"discussion"</span><span class="p">]</span></div>
+</span><span id="line-479"><span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span>
+</span><span id="line-480">    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-481">    <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="line-482">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-483">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_CLOSE_REASON</span><span class="p">,</span>
+</span><span id="line-484">    <span class="n">provenance</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-485"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-486"><span class="w">    </span><span class="sd">"""Close question *number* (``RESOLVED``, ``OUTDATED`` or ``DUPLICATE``)."""</span>
+</span><span id="line-487">    <span class="n">reason</span> <span class="o">=</span> <span class="n">reason</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+</span><span id="line-488">    <span class="k">if</span> <span class="n">reason</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CLOSE_REASONS</span><span class="p">:</span>
+</span><span id="line-489">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"reason must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CLOSE_REASONS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-490">    <span class="n">provenance</span> <span class="o">=</span> <span class="n">resolve_settings</span><span class="p">(</span><span class="n">provenance</span><span class="p">)</span>
+</span><span id="line-491">    <span class="n">discussion_id</span> <span class="o">=</span> <span class="n">question</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="n">comment_window</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">reply_window</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="s2">"id"</span><span class="p">]</span>
+</span><span id="line-492">    <span class="n">data</span> <span class="o">=</span> <span class="n">_mutate</span><span class="p">(</span>
+</span><span id="line-493">        <span class="n">_CLOSE_MUTATION</span><span class="p">,</span> <span class="n">provenance</span><span class="o">=</span><span class="n">provenance</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="n">discussion_id</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span>
+</span><span id="line-494">    <span class="p">)</span>
+</span><span id="line-495">    <span class="k">return</span> <span class="n">data</span><span class="p">[</span><span class="s2">"closeDiscussion"</span><span class="p">][</span><span class="s2">"discussion"</span><span class="p">]</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -692,7 +728,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=dc233e31"></script>
+    <script src="../../_static/documentation_options.js?v=34399df3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

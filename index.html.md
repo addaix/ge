@@ -88,6 +88,18 @@ for q in qa.answered("owner/repo"):  # open, with an answer
 
 The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; `accept_reply=qa.replies_from("ana")` narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
 
+## Who an AI-authored post is signed as
+
+ge’s posts are of two classes. A *relayed* post is the operator’s work, directed by them, and always goes out as the `gh` account, as written. An *ai* post is the agent’s own words: a question asked with `ge.qa`, a decision logged by `DecisionLog`. One setting, `GE_POST_PROVENANCE`, decides how an *ai* post is signed:
+
+| `GE_POST_PROVENANCE`   | An AI-originated post is                                                                                                                                                                         |
+|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` (default)   | posted by the `gh` account, as written: ge’s behaviour before the setting existed                                                                                                                |
+| `footer`               | posted by the `gh` account with an attribution footer, so readers, and `ge.qa`, can tell the agent’s posts from the operator’s on one account                                                    |
+| `token`                | posted with the token in `GE_AI_GH_TOKEN`: a second account’s token, or a GitHub App installation token (the app is then the author; such a token expires after an hour, so it suits short runs) |
+
+In `footer` and `token` modes an AI post ends with a signature that starts with an invisible `<!-- ge:ai-post -->` marker. For a question posted that way, `ge.qa` tells the agent’s posts from people’s by that signature rather than by login, so when the agent asks the operator from the operator’s own account, the operator’s plain reply is the answer. A bad setting (an unknown mode, `token` without a token) fails when a `DecisionLog` is made or a question is asked, before anything is posted. Python: `ge.provenance.ProvenanceSettings`, passed as `provenance=` to `qa.ask`, `qa.close` and `DecisionLog`, or read from the environment.
+
 ## Autonomous execution
 
 `ge` can drive Claude Code through a long body of work **without interrupting you**. State lives in GitHub (issues, comments) so each session can exit, the runner relaunches a fresh one, and progress resumes — context exhaustion is no longer a failure mode.

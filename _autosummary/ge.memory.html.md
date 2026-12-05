@@ -41,7 +41,7 @@ The [`github_memory()`](#ge.memory.github_memory) factory bundles these into a m
 | [`TriageEntry`](#ge.memory.TriageEntry)(ref, verdict[, order, ...])           | A cross-repo triage backlog entry.                                                         |
 | [`Decision`](#ge.memory.Decision)(summary[, rationale, metadata, ...])     | A logged decision (rendered as a tagged comment on an issue/PR).                           |
 | [`RoadmapStore`](#ge.memory.RoadmapStore)(repo, issue_number, \*[, cache_dir]) | A `MutableMapping[task_id, TaskRecord]` over a roadmap issue.                              |
-| [`DecisionLog`](#ge.memory.DecisionLog)(repo, target_number, \*[, cache_dir]) | Append-only iterable of [`Decision`](#ge.memory.Decision) records. |
+| [`DecisionLog`](#ge.memory.DecisionLog)(repo, target_number, \*[, ...])       | Append-only iterable of [`Decision`](#ge.memory.Decision) records. |
 | [`TriageBacklog`](#ge.memory.TriageBacklog)(repo, tracking_issue, \*[, ...])    | Cross-repo triage backlog.                                                                 |
 
 ### *class* ge.memory.Decision(summary, rationale='', metadata=dict(), created_at=None, url=None)
@@ -50,7 +50,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.memory.DecisionLog(repo, target_number, , cache_dir=None)
+### *class* ge.memory.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 

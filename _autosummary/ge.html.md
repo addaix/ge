@@ -55,7 +55,7 @@ ctx = ge.prepare('https://github.com/owner/repo/issues/42')
 
 | [`RoadmapStore`](#ge.RoadmapStore)(repo, issue_number, \*[, cache_dir])   | A `MutableMapping[task_id, TaskRecord]` over a roadmap issue.                              |
 |------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`DecisionLog`](#ge.DecisionLog)(repo, target_number, \*[, cache_dir])   | Append-only iterable of [`Decision`](#ge.Decision) records. |
+| [`DecisionLog`](#ge.DecisionLog)(repo, target_number, \*[, ...])         | Append-only iterable of [`Decision`](#ge.Decision) records. |
 | [`TriageBacklog`](#ge.TriageBacklog)(repo, tracking_issue, \*[, ...])      | Cross-repo triage backlog.                                                                 |
 | [`TaskState`](#ge.TaskState)(\*values)                                 | Roadmap task lifecycle state.                                                              |
 | [`TaskRecord`](#ge.TaskRecord)(id, title[, state, metadata])            | A single roadmap task.                                                                     |
@@ -69,7 +69,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.DecisionLog(repo, target_number, , cache_dir=None)
+### *class* ge.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 
@@ -554,14 +554,15 @@ left untouched.
 
 ### Modules
 
-| [`qa`](ge.qa.html.md#module-ge.qa)             | Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.      |
-|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| [`analysis`](ge.analysis.html.md#module-ge.analysis) | Issue and PR analysis: staleness, relevance, and state assessment.                      |
-| [`batch`](ge.batch.html.md#module-ge.batch)       | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
-| [`context`](ge.context.html.md#module-ge.context)   | Context assembly and rendering.                                                         |
-| [`github`](ge.github.html.md#module-ge.github)     | GitHub data fetching via gh CLI.                                                        |
-| [`media`](ge.media.html.md#module-ge.media)       | Media download and video frame extraction.                                              |
-| [`memory`](ge.memory.html.md#module-ge.memory)     | GitHub-backed durable memory for autonomous agent execution.                            |
-| [`run`](ge.run.html.md#module-ge.run)           | Autonomous-execution runner — Layer 3.                                                  |
-| [`status`](ge.status.html.md#module-ge.status)     | GitHub's native issue statuses: read, set and search them.                              |
-| [`util`](ge.util.html.md#module-ge.util)         | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |
+| [`qa`](ge.qa.html.md#module-ge.qa)                 | Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.      |
+|----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`analysis`](ge.analysis.html.md#module-ge.analysis)     | Issue and PR analysis: staleness, relevance, and state assessment.                      |
+| [`batch`](ge.batch.html.md#module-ge.batch)           | File a batch of related issues: dependency order, cross-references, `blocked_by` edges. |
+| [`context`](ge.context.html.md#module-ge.context)       | Context assembly and rendering.                                                         |
+| [`github`](ge.github.html.md#module-ge.github)         | GitHub data fetching via gh CLI.                                                        |
+| [`media`](ge.media.html.md#module-ge.media)           | Media download and video frame extraction.                                              |
+| [`memory`](ge.memory.html.md#module-ge.memory)         | GitHub-backed durable memory for autonomous agent execution.                            |
+| [`provenance`](ge.provenance.html.md#module-ge.provenance) | Post provenance: which identity an AI-authored GitHub post is signed as.                |
+| [`run`](ge.run.html.md#module-ge.run)               | Autonomous-execution runner — Layer 3.                                                  |
+| [`status`](ge.status.html.md#module-ge.status)         | GitHub's native issue statuses: read, set and search them.                              |
+| [`util`](ge.util.html.md#module-ge.util)             | Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.                    |

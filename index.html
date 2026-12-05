@@ -90,6 +90,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.github.html">ge.github</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.media.html">ge.media</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.memory.html">ge.memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.provenance.html">ge.provenance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.run.html">ge.run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.status.html">ge.status</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/ge.util.html">ge.util</a></li>
@@ -232,6 +233,29 @@
 </span></code></pre></div>
 </div>
 <p>The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; <code class="docutils literal notranslate"><span class="pre">accept_reply=qa.replies_from("ana")</span></code> narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-ask</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-list</span> <span class="pre">[--status</span> <span class="pre">answered]</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-answer</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span> <span class="pre">qa-close</span></code>.</p>
+</section>
+<section id="who-an-ai-authored-post-is-signed-as">
+<h2>Who an AI-authored post is signed as<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#who-an-ai-authored-post-is-signed-as" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#who-an-ai-authored-post-is-signed-as'">¶</a></h2>
+<p>ge’s posts are of two classes. A <em>relayed</em> post is the operator’s work, directed by them, and always goes out as the <code class="docutils literal notranslate"><span class="pre">gh</span></code> account, as written. An <em>ai</em> post is the agent’s own words: a question asked with <code class="docutils literal notranslate"><span class="pre">ge.qa</span></code>, a decision logged by <code class="docutils literal notranslate"><span class="pre">DecisionLog</span></code>. One setting, <code class="docutils literal notranslate"><span class="pre">GE_POST_PROVENANCE</span></code>, decides how an <em>ai</em> post is signed:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">GE_POST_PROVENANCE</span></code></p></th>
+<th class="head"><p>An AI-originated post is</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">operator</span></code> (default)</p></td>
+<td><p>posted by the <code class="docutils literal notranslate"><span class="pre">gh</span></code> account, as written: ge’s behaviour before the setting existed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">footer</span></code></p></td>
+<td><p>posted by the <code class="docutils literal notranslate"><span class="pre">gh</span></code> account with an attribution footer, so readers, and <code class="docutils literal notranslate"><span class="pre">ge.qa</span></code>, can tell the agent’s posts from the operator’s on one account</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">token</span></code></p></td>
+<td><p>posted with the token in <code class="docutils literal notranslate"><span class="pre">GE_AI_GH_TOKEN</span></code>: a second account’s token, or a GitHub App installation token (the app is then the author; such a token expires after an hour, so it suits short runs)</p></td>
+</tr>
+</tbody>
+</table>
+<p>In <code class="docutils literal notranslate"><span class="pre">footer</span></code> and <code class="docutils literal notranslate"><span class="pre">token</span></code> modes an AI post ends with a signature that starts with an invisible <code class="docutils literal notranslate"><span class="pre">&lt;!--</span> <span class="pre">ge:ai-post</span> <span class="pre">--&gt;</span></code> marker. For a question posted that way, <code class="docutils literal notranslate"><span class="pre">ge.qa</span></code> tells the agent’s posts from people’s by that signature rather than by login, so when the agent asks the operator from the operator’s own account, the operator’s plain reply is the answer. A bad setting (an unknown mode, <code class="docutils literal notranslate"><span class="pre">token</span></code> without a token) fails when a <code class="docutils literal notranslate"><span class="pre">DecisionLog</span></code> is made or a question is asked, before anything is posted. Python: <code class="docutils literal notranslate"><span class="pre">ge.provenance.ProvenanceSettings</span></code>, passed as <code class="docutils literal notranslate"><span class="pre">provenance=</span></code> to <code class="docutils literal notranslate"><span class="pre">qa.ask</span></code>, <code class="docutils literal notranslate"><span class="pre">qa.close</span></code> and <code class="docutils literal notranslate"><span class="pre">DecisionLog</span></code>, or read from the environment.</p>
 </section>
 <section id="autonomous-execution">
 <h2>Autonomous execution<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#autonomous-execution" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#autonomous-execution'">¶</a></h2>
@@ -443,7 +467,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 17:09 UTC from <a href="https://github.com/addaix/ge/commit/cb0ab46b2e911aff01e3127fc466e0bfe77566e2">cb0ab46</a> (main) · ge 0.1.27 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 17:21 UTC from <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45">fcf56c9</a> (main) · ge 0.1.28 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -452,6 +476,7 @@
 </ul>
 </li>
 <li><a :data-current="activeSection === '#q-a-via-discussions'" class="reference internal" href="#q-a-via-discussions">Q&amp;A via Discussions</a></li>
+<li><a :data-current="activeSection === '#who-an-ai-authored-post-is-signed-as'" class="reference internal" href="#who-an-ai-authored-post-is-signed-as">Who an AI-authored post is signed as</a></li>
 <li><a :data-current="activeSection === '#autonomous-execution'" class="reference internal" href="#autonomous-execution">Autonomous execution</a><ul>
 <li><a :data-current="activeSection === '#when-to-use-claude-code-action-instead'" class="reference internal" href="#when-to-use-claude-code-action-instead">When to use claude-code-action instead</a></li>
 <li><a :data-current="activeSection === '#the-memory-model'" class="reference internal" href="#the-memory-model">The memory model</a></li>
@@ -480,7 +505,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=dc233e31"></script>
+<script src="_static/documentation_options.js?v=34399df3"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

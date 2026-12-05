@@ -61,6 +61,7 @@
    github
    media
    memory
+   provenance
    run
    status
    util

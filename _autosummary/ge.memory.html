@@ -35,7 +35,7 @@
 <link href="../_static/epythet.css?v=8f9630b7" rel="stylesheet" type="text/css"/>
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
-<link href="ge.run.html" rel="next" title="ge.run"/>
+<link href="ge.provenance.html" rel="next" title="ge.provenance"/>
 <link href="ge.media.html" rel="prev" title="ge.media"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
@@ -91,6 +91,7 @@
 <li class="toctree-l3"><a class="reference internal" href="ge.github.html">ge.github</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.media.html">ge.media</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">ge.memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ge.provenance.html">ge.provenance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.run.html">ge.run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.status.html">ge.status</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ge.util.html">ge.util</a></li>
@@ -182,7 +183,7 @@ triage backend to a GitHub Project).</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="#ge.memory.RoadmapStore" title="ge.memory.RoadmapStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RoadmapStore</span></code></a>(repo, issue_number, *[, cache_dir])</p></td>
 <td><p>A <code class="docutils literal notranslate"><span class="pre">MutableMapping[task_id,</span> <span class="pre">TaskRecord]</span></code> over a roadmap issue.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ge.memory.DecisionLog" title="ge.memory.DecisionLog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecisionLog</span></code></a>(repo, target_number, *[, cache_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ge.memory.DecisionLog" title="ge.memory.DecisionLog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecisionLog</span></code></a>(repo, target_number, *[, ...])</p></td>
 <td><p>Append-only iterable of <a class="reference internal" href="#ge.memory.Decision" title="ge.memory.Decision"><code class="xref py py-class docutils literal notranslate"><span class="pre">Decision</span></code></a> records.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#ge.memory.TriageBacklog" title="ge.memory.TriageBacklog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TriageBacklog</span></code></a>(repo, tracking_issue, *[, ...])</p></td>
@@ -201,7 +202,7 @@ triage backend to a GitHub Project).</p></li>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="ge.memory.DecisionLog">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ge.memory.</span></span><span class="sig-name descname"><span class="pre">DecisionLog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_number</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ge/memory.html#DecisionLog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ge.memory.DecisionLog" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ge.memory.DecisionLog'">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ge.memory.</span></span><span class="sig-name descname"><span class="pre">DecisionLog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_number</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provenance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ge/memory.html#DecisionLog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ge.memory.DecisionLog" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ge.memory.DecisionLog'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>Append-only iterable of <a class="reference internal" href="#ge.memory.Decision" title="ge.memory.Decision"><code class="xref py py-class docutils literal notranslate"><span class="pre">Decision</span></code></a> records.</p>
 <p>Backed by issue/PR comments tagged with <code class="docutils literal notranslate"><span class="pre">&lt;!--</span> <span class="pre">ge:decision</span> <span class="pre">--&gt;</span></code> on a
@@ -391,7 +392,7 @@ requires <code class="docutils literal notranslate"><span class="pre">triage_iss
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=dc233e31"></script>
+<script src="../_static/documentation_options.js?v=34399df3"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

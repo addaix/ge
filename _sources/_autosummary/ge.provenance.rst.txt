@@ -1,0 +1,31 @@
+ge.provenance
+=============
+
+.. automodule:: ge.provenance
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MODE_ENV
+      TOKEN_ENV
+      AI_MARKER
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      gh_env
+      is_ai_post
+      resolve_settings
+      settings_from_env
+      sign
+      unsign
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ProvenanceSettings
+   
