@@ -42,6 +42,7 @@ Everything goes through the ``gh`` CLI (GraphQL: Discussions have no REST API).
 
 from typing import Callable, Iterable, Iterator, Optional
 
+from ge.provenance import gh_env, is_ai_post, sign
 from ge.util import gh_graphql, parse_repo_spec
 
 DEFAULT_CATEGORY = "Q&A"
@@ -146,7 +147,7 @@ def _login(node: Optional[dict]) -> Optional[str]:
 
 def collaborator_reply(comment: dict, question: dict) -> bool:
     """Default ``accept_reply``: a reply by an owner, member or collaborator who is
-    not the asker.
+    not the asker, and not a post an agent signed (:func:`ge.provenance.is_ai_post`).
 
     >>> q = {'author': {'login': 'bot'}}
     >>> collaborator_reply({'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER'}, q)
@@ -161,6 +162,7 @@ def collaborator_reply(comment: dict, question: dict) -> bool:
         author is not None
         and author != _login(question)
         and comment.get("authorAssociation") in TRUSTED_ASSOCIATIONS
+        and not is_ai_post(comment.get("body"))
     )
 
 
@@ -278,8 +280,9 @@ def _record(question: dict, *, accept_reply: AcceptReply) -> dict:
 
 
 def _mutate(mutation: str, **variables) -> dict:
-    """Every write of this module goes through here (one place for post provenance)."""
-    return gh_graphql(mutation, **variables)
+    """Every write of this module goes through here, as an AI-originated post
+    (:mod:`ge.provenance`: the ``GE_POST_PROVENANCE`` setting decides the identity)."""
+    return gh_graphql(mutation, env=gh_env(post_class="ai"), **variables)
 
 
 def question_category(repo: str, *, category: str = DEFAULT_CATEGORY) -> dict:
@@ -349,7 +352,7 @@ def ask(
         repo=target["repository_id"],
         category=target["id"],
         title=full_title,
-        body=question_body(body, mention=mention),
+        body=sign(question_body(body, mention=mention), post_class="ai"),
     )
     return {**data["createDiscussion"]["discussion"], "reused": False}
 

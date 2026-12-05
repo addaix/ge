@@ -38,7 +38,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
 
-from ge.util import _check_gh, gh_api, parse_repo_spec
+from ge.provenance import gh_env, sign, unsign
+from ge.util import _check_gh, _env_kwargs, gh_api, parse_repo_spec
 
 
 # ---------------------------------------------------------------------------
@@ -302,7 +303,8 @@ def _post_issue_comment(repo: str, number: int, body: str) -> dict:
         "-f",
         f"body={body}",
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    env = gh_env(post_class="ai")  # decisions are the agent's own posts
+    result = subprocess.run(cmd, capture_output=True, text=True, **_env_kwargs(env))
     if result.returncode != 0:
         raise RuntimeError(
             f"Failed to comment on {repo}#{number}: {result.stderr.strip()}"
@@ -524,7 +526,7 @@ class DecisionLog(Iterable):
             body_parts.append("```json")
             body_parts.append(json.dumps(meta, indent=2, default=str))
             body_parts.append("```")
-        body = "\n".join(body_parts)
+        body = sign("\n".join(body_parts), post_class="ai")
         resp = _post_issue_comment(self.repo, self.target_number, body)
         dec = Decision(
             summary=summary,
@@ -579,7 +581,7 @@ def _parse_decision_body(body: str) -> tuple[str, str, dict]:
     summary = ""
     rationale = ""
     meta: dict = {}
-    text = body.replace(DECISION_TAG, "").strip()
+    text = unsign(body).replace(DECISION_TAG, "").strip()
     m = re.match(r"###\s*Decision:\s*(.+)", text)
     if m:
         summary = m.group(1).strip()

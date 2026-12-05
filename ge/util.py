@@ -33,13 +33,21 @@ def _check_gh():
 
 
 def gh_api(
-    endpoint, *, method="GET", params=None, paginate=False, raw=False, body=None
+    endpoint,
+    *,
+    method="GET",
+    params=None,
+    paginate=False,
+    raw=False,
+    body=None,
+    env=None,
 ):
     """Call the GitHub REST API via gh CLI.
 
     *params* are sent as string fields (``-f``); *body*, a JSON-serialisable
     mapping, is sent as the request body instead, for lists and integers
-    (labels, ids).
+    (labels, ids). *env*, when given, is the environment ``gh`` runs with (see
+    :func:`ge.provenance.gh_env`).
 
     >>> # gh_api('repos/octocat/Hello-World/issues/1')
     >>> # gh_api('repos/o/r/issues', method='POST', body={'title': 't', 'labels': ['bug']})
@@ -60,7 +68,9 @@ def gh_api(
     if body is not None:
         cmd.extend(["--input", "-"])
         stdin = json.dumps(body)
-    result = subprocess.run(cmd, capture_output=True, text=True, input=stdin)
+    result = subprocess.run(
+        cmd, capture_output=True, text=True, input=stdin, **_env_kwargs(env)
+    )
     if result.returncode != 0:
         detail = " ".join(
             x for x in (result.stderr.strip(), result.stdout.strip()[:500]) if x
@@ -95,7 +105,13 @@ class GraphQLNotFound(GraphQLError, LookupError):
     discussion...). A ``LookupError``, so ``except LookupError`` catches it."""
 
 
-def gh_graphql(query, **variables):
+def _env_kwargs(env):
+    """``subprocess.run`` keywords: none for the default environment, so callers
+    and tests that never pass one see exactly the call they always did."""
+    return {} if env is None else {"env": env}
+
+
+def gh_graphql(query, *, env=None, **variables):
     """Run a GraphQL query or mutation via ``gh api graphql``; return its ``data``.
 
     Variables are sent in a JSON body, so integers, lists and nulls keep their
@@ -103,6 +119,7 @@ def gh_graphql(query, **variables):
     (:class:`GraphQLNotFound` when everything missing was simply not found), so a
     partial answer is never mistaken for a whole one. ``gh`` exits non-zero on
     such a reply; its JSON is still read, so the error says what GitHub said.
+    *env* is the environment ``gh`` runs with (reserved: not a GraphQL variable).
 
     >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
     """
@@ -112,6 +129,7 @@ def gh_graphql(query, **variables):
         capture_output=True,
         text=True,
         input=json.dumps({"query": query, "variables": variables}),
+        **_env_kwargs(env),
     )
     try:
         out = json.loads(result.stdout)

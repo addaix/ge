@@ -37,7 +37,7 @@ Each item from `qa.questions()` (and the two filters) carries `number`, `title`,
 **What counts as an answer.** The comment marked as the answer wins. Otherwise the latest reply, threaded replies included, that `accept_reply(comment, question)` accepts, as long as the asker has not commented after it. The default accepts an owner, member or collaborator of the repository who is not the asker. To accept only the person you asked: `accept_reply=qa.replies_from("ana")`.
 
 - **An answer may be a question back** ("2.0 or 2.1?"). Read it before acting: if it asks something, reply; the question then reads `unanswered` until the person answers that.
-- **Asking from the account that will answer** (the agent posts as the owner, and the owner answers): no reply passes the default, because the asker and the answerer are the same login. The answer counts once it is marked as the answer; say so in the question.
+- **Asking from the account that will answer** (the agent posts as the owner, and the owner answers): with the default `GE_POST_PROVENANCE=operator`, no reply passes, because the asker and the answerer are the same login; the answer counts once it is marked, so say so in the question. With `GE_POST_PROVENANCE=footer` (or `token`), the agent's posts are marked and a plain reply from the owner counts.
 - `ask` returns an open question with the same title instead of posting it twice (`reused: true`), so retrying after a crash is safe; `reuse=False` (`--ask-again`) posts anyway.
 - Listings read the latest 20 comments and 10 replies under each (`comment_window`, `reply_window`); a very long thread can hide an older answer.
 
