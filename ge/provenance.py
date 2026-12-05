@@ -27,7 +27,7 @@ Mode            An ``ai`` post is
 **Tokens that expire.** In ``token`` mode the token comes from a provider, a callable
 returning a fresh token, which :func:`gh_env` calls for each post. Set
 ``GE_AI_GH_TOKEN_CMD`` to a command that prints one (it is split like a shell line, run
-without a shell, and its output is cached for :data:`TOKEN_TTL_SEC`, safely under an App
+without a shell, and it must print a newly minted token alone; the token is cached for :data:`TOKEN_TTL_SEC`, safely under an App
 token's hour, so a run mints a few tokens, not one per post), or pass
 ``ProvenanceSettings(token_provider=...)``. The fixed ``GE_AI_GH_TOKEN`` stays the
 default provider. :class:`CachedToken` is the cache, with an injectable clock.
@@ -49,9 +49,11 @@ Callers resolve the settings once (:func:`resolve_settings`, which also checks t
 'Filed for you.'
 """
 
+import functools
 import os
 import shlex
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Mapping, Optional
@@ -85,7 +87,8 @@ Enterprise Server host; both are set, so the AI identity is used on either."""
 class CachedToken:
     """A token provider that mints through ``mint`` and reuses the result for ``ttl`` seconds.
 
-    ``clock`` is injectable (default :func:`time.monotonic`) so expiry is testable.
+    ``clock`` is injectable so expiry is testable. The default is wall-clock time:
+    a monotonic clock stops while the machine sleeps, but a token's hour does not.
 
     >>> now = [0.0]; n = iter('abc')
     >>> t = CachedToken(lambda: next(n), ttl=10, clock=lambda: now[0])
@@ -100,36 +103,56 @@ class CachedToken:
         mint: Callable[[], str],
         *,
         ttl: float = TOKEN_TTL_SEC,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.time,
     ):
         self._mint, self._ttl, self._clock = mint, ttl, clock
         self._token: Optional[str] = None
         self._expires = 0.0
+        self._lock = threading.Lock()
 
     def __call__(self) -> str:
-        now = self._clock()
-        if self._token is None or now >= self._expires:
-            self._token, self._expires = self._mint(), now + self._ttl
-        return self._token
+        with self._lock:
+            now = self._clock()
+            if self._token is None or now >= self._expires:
+                self._token, self._expires = self._mint(), now + self._ttl
+            return self._token
 
 
 def command_token(argv: "list[str]", *, run=subprocess.run) -> str:
-    """The token a command prints. Errors name the command and its exit status, never its output.
+    """The token a command prints, alone. Errors name the command, never its output.
 
     >>> command_token(['echo', ' t0k '])
     't0k'
     """
+    failure = None
     try:
         out = run(argv, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
-        raise EnvironmentError(
-            f"{TOKEN_CMD_ENV}: could not run {argv[0]!r}: {type(e).__name__}"
-        ) from None
+        failure = f"could not run {argv[0]!r}: {type(e).__name__}"
+    # raised outside the except block: no __context__ (a timeout holds partial output)
+    if failure:
+        raise EnvironmentError(f"{TOKEN_CMD_ENV}: {failure}")
     if out.returncode != 0:
         raise EnvironmentError(
             f"{TOKEN_CMD_ENV}: {argv[0]!r} exited with status {out.returncode}"
         )
-    return out.stdout.strip()
+    token = out.stdout.strip()
+    if len(token.split()) > 1:
+        raise EnvironmentError(
+            f"{TOKEN_CMD_ENV}: {argv[0]!r} must print the token alone, "
+            "not several words or JSON (e.g. use --jq .token)"
+        )
+    return token
+
+
+@functools.lru_cache(maxsize=None)
+def _command_provider(command: str) -> "CachedToken":
+    """One cached provider per command line, so separate calls share a token."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        raise EnvironmentError(f"{TOKEN_CMD_ENV}: unbalanced quotes") from None
+    return CachedToken(functools.partial(command_token, argv))
 
 
 @dataclass(frozen=True)
@@ -162,16 +185,13 @@ def settings_from_env(
     'operator'
     >>> settings_from_env({'GE_POST_PROVENANCE': ' Footer '}).mode
     'footer'
-    >>> settings_from_env({'GE_AI_GH_TOKEN_CMD': 'echo t0k'}).token_provider()
+    >>> settings_from_env({'GE_POST_PROVENANCE': 'token', 'GE_AI_GH_TOKEN_CMD': 'echo t0k'}).token_provider()
     't0k'
     """
     environ = os.environ if environ is None else environ
     mode = (environ.get(MODE_ENV) or DEFAULT_MODE).strip().lower()
     cmd = (environ.get(TOKEN_CMD_ENV) or "").strip()
-    provider = None
-    if cmd:
-        argv = shlex.split(cmd)
-        provider = CachedToken(lambda: command_token(argv))
+    provider = _command_provider(cmd) if cmd and mode == "token" else None
     return ProvenanceSettings(mode=mode, token_provider=provider)
 
 

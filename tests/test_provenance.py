@@ -373,9 +373,36 @@ class TestTokenProvider:
             used = pv.gh_env(settings=s, environ={})["GH_TOKEN"]
             assert t - born[used] < 3600
 
-    def test_command_provider_from_the_environment(self):
-        s = pv.settings_from_env({pv.TOKEN_CMD_ENV: "echo cmd-token"})
-        assert pv.gh_env(settings=ProvenanceSettings(mode="token", token_provider=s.token_provider), environ={})["GH_TOKEN"] == "cmd-token"
+    def test_settings_from_env_wires_a_shared_cached_command_provider(self):
+        env = {pv.MODE_ENV: "token", pv.TOKEN_CMD_ENV: "echo cmd-token"}
+        s1, s2 = pv.settings_from_env(env), pv.settings_from_env(env)
+        assert isinstance(s1.token_provider, pv.CachedToken)
+        assert s1.token_provider is s2.token_provider  # separate calls share the cache
+        assert pv.gh_env(settings=s1, environ={})["GH_TOKEN"] == "cmd-token"
+
+    def test_command_is_not_parsed_outside_token_mode(self):
+        env = {pv.TOKEN_CMD_ENV: "echo 'unbalanced"}
+        assert pv.settings_from_env(env).token_provider is None
+        with pytest.raises(EnvironmentError, match="unbalanced quotes"):
+            pv.settings_from_env({**env, pv.MODE_ENV: "token"})
+
+    def test_command_must_print_the_token_alone(self):
+        with pytest.raises(EnvironmentError, match="token alone") as e:
+            pv.command_token(["echo", '{"token": "ghs_x"}'])
+        assert "ghs_x" not in str(e.value)
+
+    def test_timeout_leaves_no_context_that_could_hold_output(self):
+        def run(*a, **k):
+            raise subprocess.TimeoutExpired("c", 60, output=b"PARTIALSECRET")
+
+        with pytest.raises(EnvironmentError, match="TimeoutExpired") as e:
+            pv.command_token(["c"], run=run)
+        assert e.value.__context__ is None and "PARTIALSECRET" not in str(e.value)
+
+    def test_default_clock_is_wall_time(self):
+        import inspect
+
+        assert inspect.signature(pv.CachedToken).parameters["clock"].default is __import__("time").time
 
     def test_command_failure_names_the_command_not_its_output(self):
         with pytest.raises(EnvironmentError, match=r"'sh' exited with status 3") as e:
