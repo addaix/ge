@@ -212,7 +212,9 @@ def _token(s: ProvenanceSettings, environ: Optional[Mapping[str, str]]) -> str:
     if s.token_provider is not None:
         token = (s.token_provider() or "").strip()
         if not token:
-            raise EnvironmentError(f"{MODE_ENV}=token: the token provider returned no token")
+            raise EnvironmentError(
+                f"{MODE_ENV}=token: the token provider returned no token"
+            )
         return token
     environ = os.environ if environ is None else environ
     token = (environ.get(s.token_env) or "").strip()
