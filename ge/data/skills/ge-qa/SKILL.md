@@ -24,9 +24,9 @@ q = qa.ask("owner/repo", "Squash or rebase for v2?", body, mention=["ana"])
 for item in qa.unanswered("owner/repo"):  # open, nothing answering it yet
     print(item["number"], item["title"])
 
-for item in qa.answered("owner/repo"):  # open, with an answer: act, then close
+for item in qa.answered("owner/repo"):  # open, with an answer
     act_on(item["answer"]["body"])
-    qa.close("owner/repo", item["number"])
+    qa.close("owner/repo", item["number"])  # close first, then say what you did
 
 # {'source': 'chosen' or 'reply', 'body', 'author', 'url', ...}, or None
 qa.answer("owner/repo", 12)
@@ -34,14 +34,19 @@ qa.answer("owner/repo", 12)
 
 Each item from `qa.questions()` (and the two filters) carries `number`, `title`, `url`, `author`, `status` (`unanswered`, `answered`, `closed`) and `answer`.
 
-**What counts as an answer.** The comment marked as the answer wins. Otherwise the latest reply that `accept_reply(comment, question)` accepts. The default accepts an owner, member or collaborator of the repository who is not the asker. To accept only the person you asked: `accept_reply=qa.replies_from("ana")`.
+**What counts as an answer.** The comment marked as the answer wins. Otherwise the latest reply, threaded replies included, that `accept_reply(comment, question)` accepts, as long as the asker has not commented after it. The default accepts an owner, member or collaborator of the repository who is not the asker. To accept only the person you asked: `accept_reply=qa.replies_from("ana")`.
+
+- **An answer may be a question back** ("2.0 or 2.1?"). Read it before acting: if it asks something, reply; the question then reads `unanswered` until the person answers that.
+- **Asking from the account that will answer** (the agent posts as the owner, and the owner answers): no reply passes the default, because the asker and the answerer are the same login. The answer counts once it is marked as the answer; say so in the question.
+- `ask` returns an open question with the same title instead of posting it twice (`reused: true`), so retrying after a crash is safe; `reuse=False` (`--ask-again`) posts anyway.
+- Listings read the latest 20 comments and 10 replies under each (`comment_window`, `reply_window`); a very long thread can hide an older answer.
 
 ## CLI
 
 ```bash
 ge qa-ask owner/repo "Squash or rebase for v2?" --body-file q.md --mention ana
 ge qa-list owner/repo                      # unanswered (default), JSON lines
-ge qa-list owner/repo --status answered    # ready to act on
+ge qa-list owner/repo --status answered    # ready to act on (also: closed, open, all)
 ge qa-answer owner/repo 12                 # the answer as JSON, or null
 ge qa-close owner/repo 12                  # RESOLVED (or --reason OUTDATED / DUPLICATE)
 ```
@@ -49,7 +54,7 @@ ge qa-close owner/repo 12                  # RESOLVED (or --reason OUTDATED / DU
 ## The loop an agent runs
 
 1. Ask, and record the Discussion URL where your next session will find it (the roadmap issue, the ledger).
-2. On a later turn, `qa.answered(repo)`: for each, do what the answer says, reply with what you did, then `qa.close`.
+2. On a later turn, `qa.answered(repo)`: for each, read the answer; if it asks something back, reply and move on. Otherwise do what it says, `qa.close` it, then reply with what you did. Closing before replying means a crash in between never acts twice.
 3. Never treat a reply from outside the repository as the answer unless you chose that with `accept_reply`.
 
 ## Prerequisites

@@ -14,8 +14,6 @@
      "body": "Body text 2.",
      "createdAt": "2026-12-05T09:52:22Z",
      "closed": false,
-     "closedAt": null,
-     "answerChosenAt": "2026-12-05T10:44:30Z",
      "author": {
       "login": "user1"
      },
@@ -42,6 +40,20 @@
         "authorAssociation": "NONE",
         "author": {
          "login": "user2"
+        },
+        "replies": {
+         "nodes": [
+          {
+           "id": "DC_kwDODKw3uc4BM5iM",
+           "url": "https://github.com/octo/demo/discussions/15255#discussioncomment-20158604",
+           "body": "Body text 5.",
+           "createdAt": "2026-12-05T10:43:24Z",
+           "authorAssociation": "NONE",
+           "author": {
+            "login": "user1"
+           }
+          }
+         ]
         }
        }
       ]
@@ -50,13 +62,11 @@
     {
      "id": "D_kwDODKw3uc4ArEFw",
      "number": 15038,
-     "title": "Question title 5",
+     "title": "Question title 6",
      "url": "https://github.com/octo/demo/discussions/15038",
-     "body": "Body text 6.",
+     "body": "Body text 7.",
      "createdAt": "2026-11-12T07:20:37Z",
      "closed": false,
-     "closedAt": null,
-     "answerChosenAt": null,
      "author": {
       "login": "user3"
      },
@@ -71,13 +81,11 @@
     {
      "id": "D_kwDODKw3uc4Aq5fp",
      "number": 14975,
-     "title": "Question title 7",
+     "title": "Question title 8",
      "url": "https://github.com/octo/demo/discussions/14975",
-     "body": "Body text 8.",
+     "body": "Body text 9.",
      "createdAt": "2026-11-06T23:13:54Z",
      "closed": false,
-     "closedAt": null,
-     "answerChosenAt": null,
      "author": {
       "login": "user4"
      },
@@ -90,31 +98,40 @@
        {
         "id": "DC_kwDODKw3uc4BKUQT",
         "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19481619",
-        "body": "Body text 9.",
+        "body": "Body text 10.",
         "createdAt": "2026-11-09T01:08:18Z",
         "authorAssociation": "NONE",
         "author": {
          "login": "user5"
+        },
+        "replies": {
+         "nodes": []
         }
        },
        {
         "id": "DC_kwDODKw3uc4BKUeP",
         "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19482511",
-        "body": "Body text 10.",
+        "body": "Body text 11.",
         "createdAt": "2026-11-09T02:27:09Z",
         "authorAssociation": "NONE",
         "author": {
          "login": "user6"
+        },
+        "replies": {
+         "nodes": []
         }
        },
        {
         "id": "DC_kwDODKw3uc4BLfzh",
         "url": "https://github.com/octo/demo/discussions/14975#discussioncomment-19791073",
-        "body": "Body text 11.",
+        "body": "Body text 12.",
         "createdAt": "2026-11-21T07:13:16Z",
         "authorAssociation": "NONE",
         "author": {
          "login": "user7"
+        },
+        "replies": {
+         "nodes": []
         }
        }
       ]

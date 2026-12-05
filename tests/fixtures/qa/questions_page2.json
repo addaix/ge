@@ -7,15 +7,57 @@
    },
    "nodes": [
     {
+     "id": "D_kwDOsynthF",
+     "number": 9003,
+     "title": "Which licence?",
+     "url": "https://github.com/octo/demo/discussions/9003",
+     "body": "Body text 7.",
+     "createdAt": "2026-11-12T07:20:37Z",
+     "closed": false,
+     "author": {
+      "login": "agent-bot"
+     },
+     "category": {
+      "name": "Q&A"
+     },
+     "answer": null,
+     "comments": {
+      "nodes": [
+       {
+        "id": "DC_kwDOsynth1",
+        "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-1",
+        "body": "Which version do you mean?",
+        "createdAt": "2026-12-01T10:00:00Z",
+        "authorAssociation": "MEMBER",
+        "author": {
+         "login": "ana"
+        },
+        "replies": {
+         "nodes": [
+          {
+           "id": "DC_kwDOsynth2",
+           "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-2",
+           "body": "The 2.x line.",
+           "createdAt": "2026-12-02T10:00:00Z",
+           "authorAssociation": "OWNER",
+           "author": {
+            "login": "agent-bot"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
      "id": "D_kwDOsynthA",
      "number": 9001,
      "title": "Squash or rebase for v2?",
      "url": "https://github.com/octo/demo/discussions/9001",
-     "body": "Body text 6.",
+     "body": "Body text 7.",
      "createdAt": "2026-11-12T07:20:37Z",
      "closed": false,
-     "closedAt": null,
-     "answerChosenAt": null,
      "author": {
       "login": "agent-bot"
      },
@@ -33,6 +75,20 @@
         "authorAssociation": "OWNER",
         "author": {
          "login": "agent-bot"
+        },
+        "replies": {
+         "nodes": [
+          {
+           "id": "DC_kwDOsynth3",
+           "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-3",
+           "body": "Rebase, please.",
+           "createdAt": "2026-12-03T10:00:00Z",
+           "authorAssociation": "MEMBER",
+           "author": {
+            "login": "ana"
+           }
+          }
+         ]
         }
        },
        {
@@ -43,26 +99,9 @@
         "authorAssociation": "NONE",
         "author": {
          "login": "outsider"
-        }
-       },
-       {
-        "id": "DC_kwDOsynth3",
-        "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-3",
-        "body": "Rebase, please.",
-        "createdAt": "2026-12-03T10:00:00Z",
-        "authorAssociation": "MEMBER",
-        "author": {
-         "login": "ana"
-        }
-       },
-       {
-        "id": "DC_kwDOsynth4",
-        "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-4",
-        "body": "Thanks.",
-        "createdAt": "2026-12-04T10:00:00Z",
-        "authorAssociation": "OWNER",
-        "author": {
-         "login": "agent-bot"
+        },
+        "replies": {
+         "nodes": []
         }
        }
       ]
@@ -73,13 +112,11 @@
      "number": 9000,
      "title": "Old question",
      "url": "https://github.com/octo/demo/discussions/9000",
-     "body": "Body text 6.",
+     "body": "Body text 7.",
      "createdAt": "2026-11-12T07:20:37Z",
      "closed": true,
-     "closedAt": "2026-12-02T00:00:00Z",
-     "answerChosenAt": null,
      "author": {
-      "login": "user3"
+      "login": "agent-bot"
      },
      "category": {
       "name": "Q&A"

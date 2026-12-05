@@ -79,20 +79,56 @@ def gh_api(
         )
 
 
+class GraphQLError(RuntimeError):
+    """GitHub answered a GraphQL request with ``errors``; ``.errors`` and ``.data``
+    keep the reply (``data`` may hold the parts that did resolve)."""
+
+    def __init__(self, errors, data=None):
+        self.errors = list(errors or ())
+        self.data = data
+        messages = "; ".join(str(e.get("message", e)) for e in self.errors)
+        super().__init__(f"GraphQL error: {messages or self.errors}")
+
+
+class GraphQLNotFound(GraphQLError, LookupError):
+    """Every error in the reply is ``NOT_FOUND`` (no such repository, issue,
+    discussion...). A ``LookupError``, so ``except LookupError`` catches it."""
+
+
 def gh_graphql(query, **variables):
     """Run a GraphQL query or mutation via ``gh api graphql``; return its ``data``.
 
     Variables are sent in a JSON body, so integers, lists and nulls keep their
-    types. A response carrying ``errors`` raises, so a partial answer is never
-    mistaken for a whole one.
+    types. A reply carrying ``errors`` raises :class:`GraphQLError`
+    (:class:`GraphQLNotFound` when everything missing was simply not found), so a
+    partial answer is never mistaken for a whole one. ``gh`` exits non-zero on
+    such a reply; its JSON is still read, so the error says what GitHub said.
 
     >>> # gh_graphql('query($o: String!) { repositoryOwner(login: $o) { id } }', o='octocat')
     """
-    out = gh_api(
-        "graphql", method="POST", body={"query": query, "variables": variables}
+    _check_gh()
+    result = subprocess.run(
+        ["gh", "api", "graphql", "--input", "-"],
+        capture_output=True,
+        text=True,
+        input=json.dumps({"query": query, "variables": variables}),
     )
-    if out.get("errors"):
-        raise RuntimeError(f"GraphQL error: {out['errors']}")
+    try:
+        out = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        detail = " ".join(
+            x for x in (result.stderr.strip(), result.stdout.strip()[:500]) if x
+        )
+        raise RuntimeError(f"gh api graphql failed: {detail}") from None
+    errors = out.get("errors") if isinstance(out, dict) else None
+    if errors:
+        kinds = {e.get("type") for e in errors}
+        cls = GraphQLNotFound if kinds == {"NOT_FOUND"} else GraphQLError
+        raise cls(errors, out.get("data"))
+    if result.returncode != 0 or not isinstance(out, dict) or "data" not in out:
+        raise RuntimeError(
+            f"gh api graphql failed: {result.stderr.strip() or result.stdout[:500]}"
+        )
     return out["data"]
 
 

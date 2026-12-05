@@ -12,6 +12,8 @@ import json
 
 import cw
 
+from ge import qa
+
 
 def prepare(
     url_or_spec: str,
@@ -314,6 +316,21 @@ def in_status(
         print(json.dumps(item))
 
 
+def _exit_on_value_error(func):
+    """Turn a ValueError into a clean CLI exit (exit code 1, message only)."""
+    import functools
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except ValueError as e:
+            raise SystemExit(str(e)) from None
+
+    return wrapper
+
+
+@_exit_on_value_error
 def qa_ask(
     repo: str,
     title: str,
@@ -321,12 +338,15 @@ def qa_ask(
     body: str = "",
     body_file: str = None,
     mention: str = "",
-    category: str = "Q&A",
+    category: str = qa.DEFAULT_CATEGORY,
     title_prefix: str = "",
+    ask_again: bool = False,
 ):
     """Ask one question as its own Discussion in an answerable category (JSON out).
 
-    --mention takes comma-separated logins; they are named on the first line.
+    --mention takes comma-separated logins; they are named on the first line. An
+    open question with the same title is returned instead of asking twice;
+    --ask-again posts a new one anyway.
 
     Examples:
         ge qa-ask owner/repo "Squash or rebase for v2?" --body "Context..." --mention ana
@@ -334,73 +354,74 @@ def qa_ask(
     """
     from pathlib import Path
 
-    from ge.qa import ask
-
+    if body and body_file:
+        raise SystemExit("give --body or --body-file, not both")
     if body_file:
         body = Path(body_file).read_text()
     logins = [x.strip() for x in mention.split(",") if x.strip()]
     print(
         json.dumps(
-            ask(
+            qa.ask(
                 repo,
                 title,
                 body,
                 mention=logins,
                 category=category,
                 title_prefix=title_prefix,
+                reuse=not ask_again,
             )
         )
     )
 
 
+@_exit_on_value_error
 def qa_list(
     repo: str,
     *,
     status: str = "unanswered",
-    category: str = "Q&A",
-    limit: int = 50,
+    category: str = qa.DEFAULT_CATEGORY,
+    limit: int = qa.DEFAULT_LIMIT,
 ):
-    """List Q&A questions as JSON lines: unanswered (default), answered, open or all.
+    """List Q&A questions as JSON lines: unanswered (default), answered, closed, open or all.
 
-    "answered" means open with an answer: act on it, then qa-close it.
+    "answered" means open with an answer: act on it, qa-close it, then say what you did.
 
     Examples:
         ge qa-list owner/repo
         ge qa-list owner/repo --status answered
     """
-    from ge.qa import questions
-
     wanted = status.strip().lower()
-    kinds = {"unanswered", "answered", "open", "all"}
+    kinds = {"open", "all", *qa.QUESTION_STATUSES}
     if wanted not in kinds:
         raise SystemExit(f"--status must be one of {', '.join(sorted(kinds))}")
-    for item in questions(
-        repo, category=category, include_closed=wanted == "all", limit=limit
+    for item in qa.questions(
+        repo,
+        category=category,
+        status=None if wanted in ("open", "all") else wanted,
+        include_closed=wanted == "all",
+        limit=limit,
     ):
-        if wanted in ("open", "all") or item["status"] == wanted:
-            print(json.dumps(item))
+        print(json.dumps(item))
 
 
+@_exit_on_value_error
 def qa_answer(repo: str, number: int):
     """Print the answer to Q&A Discussion NUMBER as JSON, or null while there is none.
 
     Example:
         ge qa-answer owner/repo 12
     """
-    from ge.qa import answer
-
-    print(json.dumps(answer(repo, number)))
+    print(json.dumps(qa.answer(repo, number)))
 
 
-def qa_close(repo: str, number: int, *, reason: str = "RESOLVED"):
+@_exit_on_value_error
+def qa_close(repo: str, number: int, *, reason: str = qa.DEFAULT_CLOSE_REASON):
     """Close Q&A Discussion NUMBER (RESOLVED, OUTDATED or DUPLICATE).
 
     Example:
         ge qa-close owner/repo 12
     """
-    from ge.qa import close
-
-    print(json.dumps(close(repo, number, reason=reason)))
+    print(json.dumps(qa.close(repo, number, reason=reason)))
 
 
 def file_batch(

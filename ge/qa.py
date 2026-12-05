@@ -8,16 +8,22 @@ which a single container thread with one comment per question would not:
 =================  ===========================================================
 Status             Meaning
 =================  ===========================================================
-``unanswered``     open, no answer marked, no accepted reply yet
-``answered``       open, and an answer exists: act on it, then :func:`close`
+``unanswered``     open, and nothing answers it: no marked answer, and no
+                   accepted reply that the asker has not replied to since
+``answered``       open, and an answer exists: act on it, :func:`close` it,
+                   then say what you did
 ``closed``         closed (resolved, outdated or duplicate)
 =================  ===========================================================
 
 An answer is the comment marked as the answer (``source='chosen'``) or, failing
-that, the latest reply that ``accept_reply`` accepts (``source='reply'``). The
-default, :func:`collaborator_reply`, accepts a reply from an owner, member or
-collaborator of the repository who is not the asker; pass your own predicate to
-accept, say, only replies from the person the question was for.
+that, the latest reply that ``accept_reply`` accepts (``source='reply'``), threaded
+replies included, as long as the asker has not commented after it. So an answer
+that asks something back is ``answered``; once the asker replies, the question is
+``unanswered`` again until the person answers that. The default,
+:func:`collaborator_reply`, accepts a reply from an owner, member or collaborator of
+the repository who is not the asker; pass your own predicate to accept, say, only
+replies from the person the question was for. When the asker and the answerer post
+from the same account, no reply passes the default: mark the answer.
 
 Everything goes through the ``gh`` CLI (GraphQL: Discussions have no REST API).
 
@@ -46,15 +52,23 @@ TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 """Author associations whose replies count as answers by default."""
 
 DEFAULT_COMMENT_WINDOW = 20
-"""How many of a question's latest comments are read to look for a reply."""
+"""How many of a question's latest top-level comments are read to look for a reply."""
+
+DEFAULT_REPLY_WINDOW = 10
+"""How many of each comment's latest threaded replies are read."""
 
 DEFAULT_LIMIT = 50
-"""How many questions a listing returns at most."""
+"""How many questions a listing returns at most (after its status filter)."""
+
+DEFAULT_CLOSE_REASON = "RESOLVED"
 
 CLOSE_REASONS = ("RESOLVED", "OUTDATED", "DUPLICATE")
 """GitHub's ``DiscussionCloseReason`` values."""
 
-_PAGE_SIZE = 50  # GitHub caps a connection page at 100; nested comments cost more.
+QUESTION_STATUSES = ("unanswered", "answered", "closed")
+"""What :func:`questions` reports for each question (see the module table)."""
+
+_PAGE_SIZE = 25  # GitHub caps a page at 100; each question brings comments and replies.
 
 AcceptReply = Callable[[dict, dict], bool]
 """``accept_reply(comment, question) -> bool``: does this reply answer the question?"""
@@ -65,11 +79,13 @@ AcceptReply = Callable[[dict, dict], bool]
 _COMMENT_FIELDS = "id url body createdAt authorAssociation author { login }"
 
 _QUESTION_FIELDS = f"""
-  id number title url body createdAt closed closedAt answerChosenAt
+  id number title url body createdAt closed
   author {{ login }}
   category {{ name }}
   answer {{ {_COMMENT_FIELDS} }}
-  comments(last: $comments) {{ nodes {{ {_COMMENT_FIELDS} }} }}
+  comments(last: $comments) {{
+    nodes {{ {_COMMENT_FIELDS} replies(last: $replies) {{ nodes {{ {_COMMENT_FIELDS} }} }} }}
+  }}
 """
 
 _CATEGORIES_QUERY = """
@@ -83,7 +99,7 @@ query($owner: String!, $name: String!) {
 
 _QUESTIONS_QUERY = f"""
 query($owner: String!, $name: String!, $category: ID!, $states: [DiscussionState!],
-      $first: Int!, $after: String, $comments: Int!) {{
+      $first: Int!, $after: String, $comments: Int!, $replies: Int!) {{
   repository(owner: $owner, name: $name) {{
     discussions(categoryId: $category, states: $states, first: $first, after: $after,
                 orderBy: {{field: CREATED_AT, direction: DESC}}) {{
@@ -95,7 +111,8 @@ query($owner: String!, $name: String!, $category: ID!, $states: [DiscussionState
 """
 
 _QUESTION_QUERY = f"""
-query($owner: String!, $name: String!, $number: Int!, $comments: Int!) {{
+query($owner: String!, $name: String!, $number: Int!, $comments: Int!,
+      $replies: Int!) {{
   repository(owner: $owner, name: $name) {{
     discussion(number: $number) {{ {_QUESTION_FIELDS} }}
   }}
@@ -155,11 +172,14 @@ def replies_from(*logins: str) -> AcceptReply:
     True
     >>> accept({'author': {'login': 'bo'}}, {'author': {'login': 'bot'}})
     False
+    >>> replies_from('@')({'author': None}, {'author': {'login': 'bot'}})
+    False
     """
-    wanted = {name.lstrip("@").lower() for name in logins}
+    wanted = {name.strip().lstrip("@").lower() for name in logins} - {""}
 
     def accept(comment: dict, question: dict) -> bool:
-        return (_login(comment) or "").lower() in wanted
+        author = _login(comment)
+        return author is not None and author.lower() in wanted
 
     return accept
 
@@ -175,19 +195,38 @@ def _answer_record(comment: dict, source: str) -> dict:
     }
 
 
+def thread(question: dict) -> list[dict]:
+    """A raw question's comments and their threaded replies, oldest first.
+
+    >>> q = {'comments': {'nodes': [
+    ...     {'createdAt': '1', 'body': 'a', 'replies': {'nodes': [{'createdAt': '3', 'body': 'c'}]}},
+    ...     {'createdAt': '2', 'body': 'b'}]}}
+    >>> [c['body'] for c in thread(q)]
+    ['a', 'b', 'c']
+    """
+    found = []
+    for comment in ((question.get("comments") or {}).get("nodes")) or []:
+        found.append(comment)
+        found.extend(((comment.get("replies") or {}).get("nodes")) or [])
+    return sorted(found, key=lambda c: c.get("createdAt") or "")
+
+
 def find_answer(
     question: dict, *, accept_reply: AcceptReply = collaborator_reply
 ) -> Optional[dict]:
     """The answer to a raw question node, or ``None`` while there is none.
 
-    The marked answer wins; otherwise the latest reply ``accept_reply`` accepts.
+    The marked answer wins. Otherwise the latest reply ``accept_reply`` accepts,
+    unless the asker has commented after it (the ball is back with the answerer).
     """
     if question.get("answer"):
         return _answer_record(question["answer"], "chosen")
-    replies = ((question.get("comments") or {}).get("nodes")) or []
-    for comment in reversed(replies):
+    asker = _login(question)
+    for comment in reversed(thread(question)):
         if accept_reply(comment, question):
             return _answer_record(comment, "reply")
+        if asker is not None and _login(comment) == asker:
+            return None
     return None
 
 
@@ -238,6 +277,11 @@ def _record(question: dict, *, accept_reply: AcceptReply) -> dict:
 # ------------------------------------------------------------------------- gh access
 
 
+def _mutate(mutation: str, **variables) -> dict:
+    """Every write of this module goes through here (one place for post provenance)."""
+    return gh_graphql(mutation, **variables)
+
+
 def question_category(repo: str, *, category: str = DEFAULT_CATEGORY) -> dict:
     """The repository id and the answerable category questions go to.
 
@@ -278,35 +322,60 @@ def ask(
     mention: Iterable[str] = (),
     category: str = DEFAULT_CATEGORY,
     title_prefix: str = "",
+    reuse: bool = True,
 ) -> dict:
-    """Open one Discussion for one question; return its ``id``, ``number``, ``url``.
+    """Open one Discussion for one question; return its ``id``, ``number``, ``url``,
+    ``title`` and ``reused``.
+
+    With ``reuse`` (the default), an open question in the category with the same
+    title is returned instead of asking again, so an agent that retries after a
+    crash does not post the question twice.
 
     >>> # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])
     """
+    full_title = f"{title_prefix}{title}"
+    if not full_title.strip() or not body.strip():
+        raise ValueError("a question needs a title and a body")
     target = question_category(repo, category=category)
-    data = gh_graphql(
+    if reuse:
+        for item in questions(
+            repo, category=category, comment_window=1, reply_window=1
+        ):
+            if item["title"] == full_title:
+                keys = ("id", "number", "title", "url")
+                return {**{k: item[k] for k in keys}, "reused": True}
+    data = _mutate(
         _ASK_MUTATION,
         repo=target["repository_id"],
         category=target["id"],
-        title=f"{title_prefix}{title}",
+        title=full_title,
         body=question_body(body, mention=mention),
     )
-    return data["createDiscussion"]["discussion"]
+    return {**data["createDiscussion"]["discussion"], "reused": False}
 
 
 def questions(
     repo: str,
     *,
     category: str = DEFAULT_CATEGORY,
+    status: Optional[str] = None,
     include_closed: bool = False,
     limit: int = DEFAULT_LIMIT,
     comment_window: int = DEFAULT_COMMENT_WINDOW,
+    reply_window: int = DEFAULT_REPLY_WINDOW,
     accept_reply: AcceptReply = collaborator_reply,
 ) -> Iterator[dict]:
     """The category's questions, newest first, each with its ``status`` and ``answer``.
 
+    ``status`` (``unanswered``, ``answered`` or ``closed``) keeps only those, and
+    ``limit`` counts what is returned, not what is scanned. Closed questions are
+    read only with ``include_closed`` (or ``status='closed'``).
+
     >>> # for q in questions('owner/repo'): print(q['status'], q['title'])
     """
+    if status is not None and status not in QUESTION_STATUSES:
+        raise ValueError(f"status must be one of {', '.join(QUESTION_STATUSES)}")
+    include_closed = include_closed or status == "closed"
     owner, name = parse_repo_spec(repo)
     category_id = question_category(repo, category=category)["id"]
     states = None if include_closed else ["OPEN"]
@@ -318,16 +387,19 @@ def questions(
             name=name,
             category=category_id,
             states=states,
-            first=min(_PAGE_SIZE, limit - yielded),
+            first=_PAGE_SIZE if status else min(_PAGE_SIZE, limit - yielded),
             after=after,
             comments=comment_window,
+            replies=reply_window,
         )
         page = (data.get("repository") or {}).get("discussions") or {}
         for node in page.get("nodes") or []:
             if yielded >= limit:
                 return
-            yield _record(node, accept_reply=accept_reply)
-            yielded += 1
+            item = _record(node, accept_reply=accept_reply)
+            if status is None or item["status"] == status:
+                yield item
+                yielded += 1
         info = page.get("pageInfo") or {}
         if not info.get("hasNextPage"):
             return
@@ -335,13 +407,14 @@ def questions(
 
 
 def unanswered(repo: str, **kwargs) -> Iterator[dict]:
-    """Open questions nobody has answered yet (keywords as :func:`questions`)."""
-    return (q for q in questions(repo, **kwargs) if q["status"] == "unanswered")
+    """Open questions nothing answers yet (keywords as :func:`questions`)."""
+    return questions(repo, status="unanswered", **kwargs)
 
 
 def answered(repo: str, **kwargs) -> Iterator[dict]:
-    """Open questions that have an answer: act on each, then :func:`close` it."""
-    return (q for q in questions(repo, **kwargs) if q["status"] == "answered")
+    """Open questions that have an answer: act on each, :func:`close` it, then say
+    what you did (closing first means a crash in between never acts twice)."""
+    return questions(repo, status="answered", **kwargs)
 
 
 def question(
@@ -349,9 +422,14 @@ def question(
     number: int,
     *,
     comment_window: int = DEFAULT_COMMENT_WINDOW,
+    reply_window: int = DEFAULT_REPLY_WINDOW,
     accept_reply: AcceptReply = collaborator_reply,
 ) -> dict:
-    """One question by number, with its ``status`` and ``answer``."""
+    """One question by number, with its ``status`` and ``answer``.
+
+    Raises ``LookupError`` (:class:`ge.util.GraphQLNotFound`) when there is no
+    such repository or discussion.
+    """
     owner, name = parse_repo_spec(repo)
     data = gh_graphql(
         _QUESTION_QUERY,
@@ -359,9 +437,10 @@ def question(
         name=name,
         number=int(number),
         comments=comment_window,
+        replies=reply_window,
     )
     node = (data.get("repository") or {}).get("discussion")
-    if node is None:
+    if node is None:  # GitHub reports NOT_FOUND; kept for a reply without errors
         raise LookupError(f"{repo}: no discussion #{number}")
     return _record(node, accept_reply=accept_reply)
 
@@ -371,11 +450,11 @@ def answer(repo: str, number: int, **kwargs) -> Optional[dict]:
     return question(repo, number, **kwargs)["answer"]
 
 
-def close(repo: str, number: int, *, reason: str = "RESOLVED") -> dict:
+def close(repo: str, number: int, *, reason: str = DEFAULT_CLOSE_REASON) -> dict:
     """Close question *number* (``RESOLVED``, ``OUTDATED`` or ``DUPLICATE``)."""
     reason = reason.strip().upper()
     if reason not in CLOSE_REASONS:
         raise ValueError(f"reason must be one of {', '.join(CLOSE_REASONS)}")
-    discussion_id = question(repo, number, comment_window=1)["id"]
-    data = gh_graphql(_CLOSE_MUTATION, id=discussion_id, reason=reason)
+    discussion_id = question(repo, number, comment_window=1, reply_window=1)["id"]
+    data = _mutate(_CLOSE_MUTATION, id=discussion_id, reason=reason)
     return data["closeDiscussion"]["discussion"]

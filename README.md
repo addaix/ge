@@ -84,7 +84,7 @@ for q in qa.answered("owner/repo"):  # open, with an answer
     qa.close("owner/repo", q["number"])
 ```
 
-The marked answer counts first, then the latest reply from an owner, member or collaborator who is not the asker; `accept_reply=qa.replies_from("ana")` narrows it to one person. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
+The marked answer counts first, then the latest reply (threaded replies included) from an owner, member or collaborator who is not the asker, unless the asker has replied since; `accept_reply=qa.replies_from("ana")` narrows it to one person. When the agent posts from the account that answers, mark the answer. CLI: `ge qa-ask`, `ge qa-list [--status answered]`, `ge qa-answer`, `ge qa-close`.
 
 ## Autonomous execution
 

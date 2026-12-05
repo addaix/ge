@@ -5,11 +5,9 @@
    "number": 9001,
    "title": "Squash or rebase for v2?",
    "url": "https://github.com/octo/demo/discussions/9001",
-   "body": "Body text 6.",
+   "body": "Body text 7.",
    "createdAt": "2026-11-12T07:20:37Z",
    "closed": false,
-   "closedAt": null,
-   "answerChosenAt": null,
    "author": {
     "login": "agent-bot"
    },
@@ -27,6 +25,20 @@
       "authorAssociation": "OWNER",
       "author": {
        "login": "agent-bot"
+      },
+      "replies": {
+       "nodes": [
+        {
+         "id": "DC_kwDOsynth3",
+         "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-3",
+         "body": "Rebase, please.",
+         "createdAt": "2026-12-03T10:00:00Z",
+         "authorAssociation": "MEMBER",
+         "author": {
+          "login": "ana"
+         }
+        }
+       ]
       }
      },
      {
@@ -37,26 +49,9 @@
       "authorAssociation": "NONE",
       "author": {
        "login": "outsider"
-      }
-     },
-     {
-      "id": "DC_kwDOsynth3",
-      "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-3",
-      "body": "Rebase, please.",
-      "createdAt": "2026-12-03T10:00:00Z",
-      "authorAssociation": "MEMBER",
-      "author": {
-       "login": "ana"
-      }
-     },
-     {
-      "id": "DC_kwDOsynth4",
-      "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-4",
-      "body": "Thanks.",
-      "createdAt": "2026-12-04T10:00:00Z",
-      "authorAssociation": "OWNER",
-      "author": {
-       "login": "agent-bot"
+      },
+      "replies": {
+       "nodes": []
       }
      }
     ]
