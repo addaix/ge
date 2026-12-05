@@ -305,3 +305,114 @@ class TestDecisionLog:
         monkeypatch.setattr(memory.subprocess, "run", fake_run)
         memory._post_issue_comment("o/r", 1, "b")
         assert "env" not in seen
+
+
+class TestTokenProvider:
+    """A token that expires is renewed between posts (ge#28)."""
+
+    def test_provider_is_asked_for_each_post(self):
+        tokens = iter(["t1", "t2"])
+        s = ProvenanceSettings(mode="token", token_provider=lambda: next(tokens))
+        assert pv.gh_env(settings=s, environ={})["GH_TOKEN"] == "t1"
+        assert pv.gh_env(settings=s, environ={})["GH_TOKEN"] == "t2"
+
+    def test_provider_wins_over_the_fixed_variable(self):
+        s = ProvenanceSettings(mode="token", token_provider=lambda: "fresh")
+        env = pv.gh_env(settings=s, environ={pv.TOKEN_ENV: "old"})
+        assert env["GH_TOKEN"] == env["GH_ENTERPRISE_TOKEN"] == "fresh"
+
+    def test_fixed_variable_is_still_the_default_provider(self):
+        assert pv.gh_env(settings=TOKEN, environ={pv.TOKEN_ENV: "x"})["GH_TOKEN"] == "x"
+
+    def test_empty_token_from_a_provider_is_an_error_that_leaks_nothing(self):
+        s = ProvenanceSettings(mode="token", token_provider=lambda: "  ")
+        with pytest.raises(EnvironmentError, match="returned no token"):
+            pv.gh_env(settings=s, environ={})
+
+    def test_resolve_settings_fails_at_start_when_the_provider_fails(self):
+        def boom():
+            raise EnvironmentError("mint failed")
+
+        with pytest.raises(EnvironmentError, match="mint failed"):
+            pv.resolve_settings(ProvenanceSettings(mode="token", token_provider=boom))
+
+    def test_provider_never_shows_in_repr(self):
+        assert "token_provider" not in repr(
+            ProvenanceSettings(mode="token", token_provider=lambda: "s3cret")
+        )
+
+    def test_cached_token_mints_again_only_after_the_ttl(self):
+        now, minted = [0.0], []
+
+        def mint():
+            minted.append(1)
+            return f"t{len(minted)}"
+
+        c = pv.CachedToken(mint, ttl=3000, clock=lambda: now[0])
+        assert [c(), c()] == ["t1", "t1"]
+        now[0] = 2999
+        assert c() == "t1"
+        now[0] = 3000
+        assert c() == "t2" and len(minted) == 2
+
+    def test_a_run_longer_than_an_hour_keeps_posting_with_a_live_token(self):
+        """The issue's acceptance: an App token expires at 3600 s; the posts after that
+        still carry a token minted within the hour."""
+        now, born = [0.0], {}
+
+        def mint():
+            tok = f"app-{int(now[0])}"
+            born[tok] = now[0]
+            return tok
+
+        s = ProvenanceSettings(
+            mode="token", token_provider=pv.CachedToken(mint, clock=lambda: now[0])
+        )
+        for t in range(0, 3 * 3600, 600):  # a post every 10 minutes for three hours
+            now[0] = t
+            used = pv.gh_env(settings=s, environ={})["GH_TOKEN"]
+            assert t - born[used] < 3600
+
+    def test_settings_from_env_wires_a_shared_cached_command_provider(self):
+        env = {pv.MODE_ENV: "token", pv.TOKEN_CMD_ENV: "echo cmd-token"}
+        s1, s2 = pv.settings_from_env(env), pv.settings_from_env(env)
+        assert isinstance(s1.token_provider, pv.CachedToken)
+        assert s1.token_provider is s2.token_provider  # separate calls share the cache
+        assert pv.gh_env(settings=s1, environ={})["GH_TOKEN"] == "cmd-token"
+
+    def test_command_is_not_parsed_outside_token_mode(self):
+        env = {pv.TOKEN_CMD_ENV: "echo 'unbalanced"}
+        assert pv.settings_from_env(env).token_provider is None
+        with pytest.raises(EnvironmentError, match="unbalanced quotes"):
+            pv.settings_from_env({**env, pv.MODE_ENV: "token"})
+
+    def test_command_must_print_the_token_alone(self):
+        with pytest.raises(EnvironmentError, match="token alone") as e:
+            pv.command_token(["echo", '{"token": "ghs_x"}'])
+        assert "ghs_x" not in str(e.value)
+
+    def test_timeout_leaves_no_context_that_could_hold_output(self):
+        def run(*a, **k):
+            raise subprocess.TimeoutExpired("c", 60, output=b"PARTIALSECRET")
+
+        with pytest.raises(EnvironmentError, match="TimeoutExpired") as e:
+            pv.command_token(["c"], run=run)
+        assert e.value.__context__ is None and "PARTIALSECRET" not in str(e.value)
+
+    def test_default_clock_is_wall_time(self):
+        import inspect
+
+        assert inspect.signature(pv.CachedToken).parameters["clock"].default is __import__("time").time
+
+    def test_command_failure_names_the_command_not_its_output(self):
+        with pytest.raises(EnvironmentError, match=r"'sh' exited with status 3") as e:
+            pv.command_token(["sh", "-c", "echo SECRETOUT; exit 3"])
+        assert "SECRETOUT" not in str(e.value)
+
+    def test_missing_command_is_a_clear_error(self):
+        with pytest.raises(EnvironmentError, match="could not run"):
+            pv.command_token(["no-such-command-xyz"])
+
+    def test_missing_token_message_mentions_the_command_option(self):
+        with pytest.raises(EnvironmentError, match=pv.TOKEN_CMD_ENV):
+            pv.gh_env(settings=TOKEN, environ={})
