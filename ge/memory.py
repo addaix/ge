@@ -38,7 +38,14 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
 
-from ge.util import _check_gh, gh_api, parse_repo_spec
+from ge.provenance import (
+    ProvenanceSettings,
+    gh_env,
+    resolve_settings,
+    sign,
+    unsign,
+)
+from ge.util import _check_gh, _env_kwargs, gh_api, parse_repo_spec
 
 
 # ---------------------------------------------------------------------------
@@ -289,8 +296,11 @@ def _patch_issue_body(repo: str, number: int, body: str) -> dict:
         return {}
 
 
-def _post_issue_comment(repo: str, number: int, body: str) -> dict:
-    """POST a comment on an issue/PR via gh api."""
+def _post_issue_comment(
+    repo: str, number: int, body: str, *, env: Optional[dict] = None
+) -> dict:
+    """POST a comment on an issue/PR via gh api (*env*: the environment gh runs
+    with, from :func:`ge.provenance.gh_env`)."""
     _check_gh()
     owner, name = parse_repo_spec(repo)
     cmd = [
@@ -302,7 +312,7 @@ def _post_issue_comment(repo: str, number: int, body: str) -> dict:
         "-f",
         f"body={body}",
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, **_env_kwargs(env))
     if result.returncode != 0:
         raise RuntimeError(
             f"Failed to comment on {repo}#{number}: {result.stderr.strip()}"
@@ -494,6 +504,7 @@ class DecisionLog(Iterable):
         target_number: int,
         *,
         cache_dir: Optional[Path] = None,
+        provenance: Optional[ProvenanceSettings] = None,
     ) -> None:
         self.repo = repo
         self.target_number = int(target_number)
@@ -501,6 +512,9 @@ class DecisionLog(Iterable):
         self._cache_path = self._cache_dir / (
             f"decisions_{repo.replace('/', '_')}_{self.target_number}.json"
         )
+        # Resolved (and checked) once: a run with a bad setting fails here, at its
+        # start, not silently at each decision it logs.
+        self.provenance = resolve_settings(provenance)
 
     def append(
         self,
@@ -524,8 +538,11 @@ class DecisionLog(Iterable):
             body_parts.append("```json")
             body_parts.append(json.dumps(meta, indent=2, default=str))
             body_parts.append("```")
-        body = "\n".join(body_parts)
-        resp = _post_issue_comment(self.repo, self.target_number, body)
+        # A decision is the agent's own post: signed per its provenance settings.
+        body = sign("\n".join(body_parts), settings=self.provenance)
+        env = gh_env(settings=self.provenance)
+        extra = {} if env is None else {"env": env}
+        resp = _post_issue_comment(self.repo, self.target_number, body, **extra)
         dec = Decision(
             summary=summary,
             rationale=rationale,
@@ -579,7 +596,7 @@ def _parse_decision_body(body: str) -> tuple[str, str, dict]:
     summary = ""
     rationale = ""
     meta: dict = {}
-    text = body.replace(DECISION_TAG, "").strip()
+    text = unsign(body).replace(DECISION_TAG, "").strip()
     m = re.match(r"###\s*Decision:\s*(.+)", text)
     if m:
         summary = m.group(1).strip()

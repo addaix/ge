@@ -42,6 +42,13 @@ Everything goes through the ``gh`` CLI (GraphQL: Discussions have no REST API).
 
 from typing import Callable, Iterable, Iterator, Optional
 
+from ge.provenance import (
+    ProvenanceSettings,
+    gh_env,
+    is_ai_post,
+    resolve_settings,
+    sign,
+)
 from ge.util import gh_graphql, parse_repo_spec
 
 DEFAULT_CATEGORY = "Q&A"
@@ -144,9 +151,24 @@ def _login(node: Optional[dict]) -> Optional[str]:
     return ((node or {}).get("author") or {}).get("login")
 
 
+def _signed(question: dict) -> bool:
+    """Was the question posted with a provenance signature (:mod:`ge.provenance`)?
+    Then the agent's posts are told apart by that signature, not by the login, so
+    an operator who shares the agent's account can answer it with a plain reply."""
+    return is_ai_post(question.get("body"))
+
+
+def _by_asker(comment: dict, question: dict) -> bool:
+    if _signed(question):
+        return is_ai_post(comment.get("body"))
+    asker = _login(question)
+    return asker is not None and _login(comment) == asker
+
+
 def collaborator_reply(comment: dict, question: dict) -> bool:
     """Default ``accept_reply``: a reply by an owner, member or collaborator who is
-    not the asker.
+    not the asker. For a signed question the asker is the agent's signed posts,
+    whatever the account, so the operator's own plain reply counts.
 
     >>> q = {'author': {'login': 'bot'}}
     >>> collaborator_reply({'author': {'login': 'ana'}, 'authorAssociation': 'MEMBER'}, q)
@@ -156,11 +178,10 @@ def collaborator_reply(comment: dict, question: dict) -> bool:
     >>> collaborator_reply({'author': {'login': 'zed'}, 'authorAssociation': 'NONE'}, q)
     False
     """
-    author = _login(comment)
     return (
-        author is not None
-        and author != _login(question)
+        _login(comment) is not None
         and comment.get("authorAssociation") in TRUSTED_ASSOCIATIONS
+        and not _by_asker(comment, question)
     )
 
 
@@ -221,11 +242,10 @@ def find_answer(
     """
     if question.get("answer"):
         return _answer_record(question["answer"], "chosen")
-    asker = _login(question)
     for comment in reversed(thread(question)):
         if accept_reply(comment, question):
             return _answer_record(comment, "reply")
-        if asker is not None and _login(comment) == asker:
+        if _by_asker(comment, question):
             return None
     return None
 
@@ -277,9 +297,11 @@ def _record(question: dict, *, accept_reply: AcceptReply) -> dict:
 # ------------------------------------------------------------------------- gh access
 
 
-def _mutate(mutation: str, **variables) -> dict:
-    """Every write of this module goes through here (one place for post provenance)."""
-    return gh_graphql(mutation, **variables)
+def _mutate(mutation: str, *, provenance: ProvenanceSettings, **variables) -> dict:
+    """Every write of this module goes through here, as an AI-originated post
+    (:mod:`ge.provenance` decides the identity)."""
+    env = gh_env(post_class="ai", settings=provenance)
+    return gh_graphql(mutation, process_env=env, **variables)
 
 
 def question_category(repo: str, *, category: str = DEFAULT_CATEGORY) -> dict:
@@ -323,19 +345,22 @@ def ask(
     category: str = DEFAULT_CATEGORY,
     title_prefix: str = "",
     reuse: bool = True,
+    provenance: Optional[ProvenanceSettings] = None,
 ) -> dict:
     """Open one Discussion for one question; return its ``id``, ``number``, ``url``,
     ``title`` and ``reused``.
 
     With ``reuse`` (the default), an open question in the category with the same
     title is returned instead of asking again, so an agent that retries after a
-    crash does not post the question twice.
+    crash does not post the question twice. ``provenance`` overrides the
+    ``GE_POST_PROVENANCE`` setting for this post.
 
     >>> # ask('owner/repo', 'Squash or rebase for v2?', 'Context...', mention=['ana'])
     """
     full_title = f"{title_prefix}{title}"
     if not full_title.strip() or not body.strip():
         raise ValueError("a question needs a title and a body")
+    provenance = resolve_settings(provenance)
     target = question_category(repo, category=category)
     if reuse:
         for item in questions(
@@ -346,10 +371,11 @@ def ask(
                 return {**{k: item[k] for k in keys}, "reused": True}
     data = _mutate(
         _ASK_MUTATION,
+        provenance=provenance,
         repo=target["repository_id"],
         category=target["id"],
         title=full_title,
-        body=question_body(body, mention=mention),
+        body=sign(question_body(body, mention=mention), settings=provenance),
     )
     return {**data["createDiscussion"]["discussion"], "reused": False}
 
@@ -450,11 +476,20 @@ def answer(repo: str, number: int, **kwargs) -> Optional[dict]:
     return question(repo, number, **kwargs)["answer"]
 
 
-def close(repo: str, number: int, *, reason: str = DEFAULT_CLOSE_REASON) -> dict:
+def close(
+    repo: str,
+    number: int,
+    *,
+    reason: str = DEFAULT_CLOSE_REASON,
+    provenance: Optional[ProvenanceSettings] = None,
+) -> dict:
     """Close question *number* (``RESOLVED``, ``OUTDATED`` or ``DUPLICATE``)."""
     reason = reason.strip().upper()
     if reason not in CLOSE_REASONS:
         raise ValueError(f"reason must be one of {', '.join(CLOSE_REASONS)}")
+    provenance = resolve_settings(provenance)
     discussion_id = question(repo, number, comment_window=1, reply_window=1)["id"]
-    data = _mutate(_CLOSE_MUTATION, id=discussion_id, reason=reason)
+    data = _mutate(
+        _CLOSE_MUTATION, provenance=provenance, id=discussion_id, reason=reason
+    )
     return data["closeDiscussion"]["discussion"]

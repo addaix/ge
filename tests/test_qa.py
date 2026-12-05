@@ -29,10 +29,12 @@ class FakeGh:
 
     def __init__(self, *, pages=("questions_page", "questions_page2")):
         self.calls = []
+        self.envs = []
         self._pages = list(pages)
 
-    def __call__(self, query, **variables):
+    def __call__(self, query, *, process_env=None, **variables):
         self.calls.append((query, variables))
+        self.envs.append(process_env)
         if "discussionCategories" in query:
             return _fixture("categories")
         if "createDiscussion" in query:
