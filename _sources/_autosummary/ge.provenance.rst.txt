@@ -10,12 +10,15 @@ ge.provenance
    
       MODE_ENV
       TOKEN_ENV
+      TOKEN_CMD_ENV
+      TOKEN_TTL_SEC
       AI_MARKER
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      command_token
       gh_env
       is_ai_post
       resolve_settings
@@ -27,5 +30,6 @@ ge.provenance
 
    .. autosummary::
    
+      CachedToken
       ProvenanceSettings
    

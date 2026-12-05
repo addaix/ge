@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 17:21 UTC** from commit <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c9</code></a> on branch <code>main</code>, for **ge 0.1.28** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 18:09 UTC** from commit <a href="https://github.com/addaix/ge/commit/0b66b1612b5794a35b242c387fda330995f6d2eb"><code>0b66b16</code></a> on branch <code>main</code>, for **ge 0.1.29** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.29) is behind the latest release on PyPI (0.1.30): `pip install ge` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c94836404fff60a1882cec5e1285f85aa45</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/0b66b1612b5794a35b242c387fda330995f6d2eb"><code>0b66b1612b5794a35b242c387fda330995f6d2eb</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/47547191784">47547191784</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/47551757845">47551757845</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>fcf56c94836404fff60a1882cec5e1285f85aa45</code> (in the history of the built commit) |
+| Event commit | <code>0b66b1612b5794a35b242c387fda330995f6d2eb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ge/0.1.30/">0.1.30</a>, newer than the documented version (0.1.29).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout fcf56c94836404fff60a1882cec5e1285f85aa45
+git checkout 0b66b1612b5794a35b242c387fda330995f6d2eb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

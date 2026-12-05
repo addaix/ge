@@ -1,4 +1,4 @@
-> built 2026-12-05 17:21 UTC from fcf56c9 (main) · ge 0.1.28. Details: build_info.json
+> built 2026-12-05 18:09 UTC from 0b66b16 (main) · ge 0.1.29. Details: build_info.json
 
 # index.html.md
 
@@ -96,11 +96,11 @@ The marked answer counts first, then the latest reply (threaded replies included
 
 ge’s posts are of two classes. A *relayed* post is the operator’s work, directed by them, and always goes out as the `gh` account, as written. An *ai* post is the agent’s own words: a question asked with `ge.qa`, a decision logged by `DecisionLog`. One setting, `GE_POST_PROVENANCE`, decides how an *ai* post is signed:
 
-| `GE_POST_PROVENANCE`   | An AI-originated post is                                                                                                                                                                         |
-|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `operator` (default)   | posted by the `gh` account, as written: ge’s behaviour before the setting existed                                                                                                                |
-| `footer`               | posted by the `gh` account with an attribution footer, so readers, and `ge.qa`, can tell the agent’s posts from the operator’s on one account                                                    |
-| `token`                | posted with the token in `GE_AI_GH_TOKEN`: a second account’s token, or a GitHub App installation token (the app is then the author; such a token expires after an hour, so it suits short runs) |
+| `GE_POST_PROVENANCE`   | An AI-originated post is                                                                                                                                                                                                                                                                                                                                                                             |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` (default)   | posted by the `gh` account, as written: ge’s behaviour before the setting existed                                                                                                                                                                                                                                                                                                                    |
+| `footer`               | posted by the `gh` account with an attribution footer, so readers, and `ge.qa`, can tell the agent’s posts from the operator’s on one account                                                                                                                                                                                                                                                        |
+| `token`                | posted with the token in `GE_AI_GH_TOKEN`: a second account’s token, or a GitHub App installation token (the app is then the author). A token that expires (an App’s lasts an hour) comes from a provider instead: set `GE_AI_GH_TOKEN_CMD` to a command that prints a fresh one (run without a shell, cached 45 minutes), or pass `ProvenanceSettings(token_provider=...)`; each post asks it again |
 
 In `footer` and `token` modes an AI post ends with a signature that starts with an invisible `<!-- ge:ai-post -->` marker. For a question posted that way, `ge.qa` tells the agent’s posts from people’s by that signature rather than by login, so when the agent asks the operator from the operator’s own account, the operator’s plain reply is the answer. A bad setting (an unknown mode, `token` without a token) fails when a `DecisionLog` is made or a question is asked, before anything is posted. Python: `ge.provenance.ProvenanceSettings`, passed as `provenance=` to `qa.ask`, `qa.close` and `DecisionLog`, or read from the environment.
 
@@ -1637,11 +1637,19 @@ Every post ge makes is one of two classes:
   decision it logs in [`ge.memory.DecisionLog`](_autosummary/ge.memory.html.md#ge.memory.DecisionLog). How it is signed is the one
   setting, `GE_POST_PROVENANCE`:
 
-| Mode       | An `ai` post is                                                                                                                                                                                                     |
-|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `operator` | posted by the `gh` account, as written. **The default**: ge’s<br/>behaviour before this setting existed.                                                                                                            |
-| `footer`   | posted by the `gh` account, signed with a footer, so a reader<br/>(and [`ge.qa`](_autosummary/ge.qa.html.md#module-ge.qa)) can tell the agent’s posts from the<br/>operator’s on a single account. |
-| `token`    | posted with the token in `GE_AI_GH_TOKEN`: a second account’s<br/>token, or a GitHub App installation token (the app is then the<br/>author; such a token expires after an hour, so it suits short<br/>runs only).  |
+| Mode       | An `ai` post is                                                                                                                                                                                                                                 |
+|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` | posted by the `gh` account, as written. **The default**: ge’s<br/>behaviour before this setting existed.                                                                                                                                        |
+| `footer`   | posted by the `gh` account, signed with a footer, so a reader<br/>(and [`ge.qa`](_autosummary/ge.qa.html.md#module-ge.qa)) can tell the agent’s posts from the<br/>operator’s on a single account.                             |
+| `token`    | posted with the token in `GE_AI_GH_TOKEN`: a second account’s<br/>token, or a GitHub App installation token (the app is then the<br/>author). Such a token expires after an hour: for a longer run<br/>give a *token provider* instead (below). |
+
+**Tokens that expire.** In `token` mode the token comes from a provider, a callable
+returning a fresh token, which [`gh_env()`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env) calls for each post. Set
+`GE_AI_GH_TOKEN_CMD` to a command that prints one (it is split like a shell line, run
+without a shell, and it must print a newly minted token alone; the token is cached for [`TOKEN_TTL_SEC`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_TTL_SEC), safely under an App
+token’s hour, so a run mints a few tokens, not one per post), or pass
+`ProvenanceSettings(token_provider=...)`. The fixed `GE_AI_GH_TOKEN` stays the
+default provider. [`CachedToken`](_autosummary/ge.provenance.html.md#ge.provenance.CachedToken) is the cache, with an injectable clock.
 
 In `footer` and `token` modes an `ai` post ends with a signature: an invisible
 marker ([`AI_MARKER`](_autosummary/ge.provenance.html.md#ge.provenance.AI_MARKER)), then the footer in `footer` mode. [`is_ai_post()`](_autosummary/ge.provenance.html.md#ge.provenance.is_ai_post)
@@ -1663,29 +1671,51 @@ Callers resolve the settings once ([`resolve_settings()`](_autosummary/ge.proven
 
 ### Module Attributes
 
-| [`MODE_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.MODE_ENV)   | `operator` (default), `footer` or `token`.                          |
-|-------------------------------------------------------------|---------------------------------------------------------------------|
-| [`TOKEN_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_ENV)  | Where `token` mode reads the AI identity's token from.              |
-| [`AI_MARKER`](_autosummary/ge.provenance.html.md#ge.provenance.AI_MARKER)  | Invisible on GitHub; starts the signature of an AI-originated post. |
+| [`MODE_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.MODE_ENV)      | `operator` (default), `footer` or `token`.                               |
+|----------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`TOKEN_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_ENV)     | Where `token` mode reads the AI identity's token from.                   |
+| [`TOKEN_CMD_ENV`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_CMD_ENV) | A command that prints a fresh token (a provider for tokens that expire). |
+| [`TOKEN_TTL_SEC`](_autosummary/ge.provenance.html.md#ge.provenance.TOKEN_TTL_SEC) | an App installation token lives 60 minutes.                              |
+| [`AI_MARKER`](_autosummary/ge.provenance.html.md#ge.provenance.AI_MARKER)     | Invisible on GitHub; starts the signature of an AI-originated post.      |
 
 ### Functions
 
-| [`gh_env`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env)(\*[, post_class, settings, environ])   | The environment `gh` runs with for this post, or `None` for the default.                                                                      |
-|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| [`is_ai_post`](_autosummary/ge.provenance.html.md#ge.provenance.is_ai_post)(body)                              | Does this post end with the signature [`sign()`](_autosummary/ge.provenance.html.md#ge.provenance.sign) adds?                                           |
-| [`resolve_settings`](_autosummary/ge.provenance.html.md#ge.provenance.resolve_settings)([settings, environ])         | `settings`, or the environment's; raises at once when `token` mode has no token, so a run fails when it starts rather than at its first post. |
-| [`settings_from_env`](_autosummary/ge.provenance.html.md#ge.provenance.settings_from_env)([environ])                  | The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).                                                                          |
-| [`sign`](_autosummary/ge.provenance.html.md#ge.provenance.sign)(body, \*[, post_class, settings])        | The body to post: unchanged unless an `ai` post in a non-default mode.                                                                        |
-| [`unsign`](_autosummary/ge.provenance.html.md#ge.provenance.unsign)(body)                                  | The body as written: everything from the signature on removed.                                                                                |
+| [`command_token`](_autosummary/ge.provenance.html.md#ge.provenance.command_token)(argv, \*[, run])              | The token a command prints, alone.                                                                                                            |
+|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`gh_env`](_autosummary/ge.provenance.html.md#ge.provenance.gh_env)(\*[, post_class, settings, environ]) | The environment `gh` runs with for this post, or `None` for the default.                                                                      |
+| [`is_ai_post`](_autosummary/ge.provenance.html.md#ge.provenance.is_ai_post)(body)                            | Does this post end with the signature [`sign()`](_autosummary/ge.provenance.html.md#ge.provenance.sign) adds?                                           |
+| [`resolve_settings`](_autosummary/ge.provenance.html.md#ge.provenance.resolve_settings)([settings, environ])       | `settings`, or the environment's; raises at once when `token` mode has no token, so a run fails when it starts rather than at its first post. |
+| [`settings_from_env`](_autosummary/ge.provenance.html.md#ge.provenance.settings_from_env)([environ])                | The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).                                                                          |
+| [`sign`](_autosummary/ge.provenance.html.md#ge.provenance.sign)(body, \*[, post_class, settings])      | The body to post: unchanged unless an `ai` post in a non-default mode.                                                                        |
+| [`unsign`](_autosummary/ge.provenance.html.md#ge.provenance.unsign)(body)                                | The body as written: everything from the signature on removed.                                                                                |
 
 ### Classes
 
-| [`ProvenanceSettings`](_autosummary/ge.provenance.html.md#ge.provenance.ProvenanceSettings)([mode, footer, token_env])   | How `ai` posts are signed.   |
-|--------------------------------------------------------------------------------------------------|------------------------------|
+| [`CachedToken`](_autosummary/ge.provenance.html.md#ge.provenance.CachedToken)(mint, \*[, ttl, clock])     | A token provider that mints through `mint` and reuses the result for `ttl` seconds.   |
+|------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`ProvenanceSettings`](_autosummary/ge.provenance.html.md#ge.provenance.ProvenanceSettings)([mode, footer, ...]) | How `ai` posts are signed.                                                            |
 
 ### ge.provenance.AI_MARKER *= '<!-- ge:ai-post -->'*
 
 Invisible on GitHub; starts the signature of an AI-originated post.
+
+### *class* ge.provenance.CachedToken(mint, \*, ttl=2700, clock=<built-in function time>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A token provider that mints through `mint` and reuses the result for `ttl` seconds.
+
+`clock` is injectable so expiry is testable. The default is wall-clock time:
+a monotonic clock stops while the machine sleeps, but a token’s hour does not.
+
+```pycon
+>>> now = [0.0]; n = iter('abc')
+>>> t = CachedToken(lambda: next(n), ttl=10, clock=lambda: now[0])
+>>> t(), t()
+('a', 'a')
+>>> now[0] = 11; t()
+'b'
+```
 
 ### ge.provenance.MODE_ENV *= 'GE_POST_PROVENANCE'*
 
@@ -1694,16 +1724,41 @@ Invisible on GitHub; starts the signature of an AI-originated post.
 * **Type:**
   The setting
 
-### *class* ge.provenance.ProvenanceSettings(mode='operator', footer="<sub>Posted by an AI agent on the operator's behalf.</sub>", token_env='GE_AI_GH_TOKEN')
+### *class* ge.provenance.ProvenanceSettings(mode='operator', footer="<sub>Posted by an AI agent on the operator's behalf.</sub>", token_env='GE_AI_GH_TOKEN', token_provider=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 How `ai` posts are signed. [`settings_from_env()`](_autosummary/ge.provenance.html.md#ge.provenance.settings_from_env) reads the setting;
-`footer` and `token_env` are for callers that construct settings themselves.
+`footer`, `token_env` and `token_provider` are for callers that construct
+settings themselves. `token_provider` (`token` mode; default `None`: read
+`token_env`) is called for each post and returns the token to post with.
+
+### ge.provenance.TOKEN_CMD_ENV *= 'GE_AI_GH_TOKEN_CMD'*
+
+A command that prints a fresh token (a provider for tokens that expire).
 
 ### ge.provenance.TOKEN_ENV *= 'GE_AI_GH_TOKEN'*
 
 Where `token` mode reads the AI identity’s token from.
+
+### ge.provenance.TOKEN_TTL_SEC *= 2700*
+
+an App installation token lives 60 minutes.
+
+* **Type:**
+  How long a minted token is reused
+
+### ge.provenance.command_token(argv, \*, run=<function run>)
+
+The token a command prints, alone. Errors name the command, never its output.
+
+```pycon
+>>> command_token(['echo', ' t0k '])
+'t0k'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### ge.provenance.gh_env(, post_class='ai', settings=None, environ=None)
 
@@ -1711,7 +1766,8 @@ The environment `gh` runs with for this post, or `None` for the default.
 
 `token` mode puts the AI identity’s token in `GH_TOKEN` and
 `GH_ENTERPRISE_TOKEN` (which `gh` prefers over its stored login) for
-`ai` posts.
+`ai` posts. The token is asked of the settings’ provider at each call, so a token
+that expires is renewed between posts.
 
 ```pycon
 >>> gh_env(settings=ProvenanceSettings()) is None
@@ -1758,6 +1814,8 @@ The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).
 'operator'
 >>> settings_from_env({'GE_POST_PROVENANCE': ' Footer '}).mode
 'footer'
+>>> settings_from_env({'GE_POST_PROVENANCE': 'token', 'GE_AI_GH_TOKEN_CMD': 'echo t0k'}).token_provider()
+'t0k'
 ```
 
 * **Return type:**
@@ -2659,16 +2717,18 @@ Replace media URLs in markdown with local file paths.
 
 # About this build
 
-This documentation was built on **2026-12-05 17:21 UTC** from commit <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c9</code></a> on branch <code>main</code>, for **ge 0.1.28** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 18:09 UTC** from commit <a href="https://github.com/addaix/ge/commit/0b66b1612b5794a35b242c387fda330995f6d2eb"><code>0b66b16</code></a> on branch <code>main</code>, for **ge 0.1.29** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.29) is behind the latest release on PyPI (0.1.30): `pip install ge` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/fcf56c94836404fff60a1882cec5e1285f85aa45"><code>fcf56c94836404fff60a1882cec5e1285f85aa45</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/0b66b1612b5794a35b242c387fda330995f6d2eb"><code>0b66b1612b5794a35b242c387fda330995f6d2eb</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -2679,9 +2739,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/47547191784">47547191784</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/47551757845">47551757845</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>fcf56c94836404fff60a1882cec5e1285f85aa45</code> (in the history of the built commit) |
+| Event commit | <code>0b66b1612b5794a35b242c387fda330995f6d2eb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2706,13 +2766,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.28/">0.1.28</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ge/0.1.30/">0.1.30</a>, newer than the documented version (0.1.29).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout fcf56c94836404fff60a1882cec5e1285f85aa45
+git checkout 0b66b1612b5794a35b242c387fda330995f6d2eb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

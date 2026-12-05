@@ -12,11 +12,19 @@ Every post ge makes is one of two classes:
   decision it logs in [`ge.memory.DecisionLog`](ge.memory.html.md#ge.memory.DecisionLog). How it is signed is the one
   setting, `GE_POST_PROVENANCE`:
 
-| Mode       | An `ai` post is                                                                                                                                                                                                     |
-|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `operator` | posted by the `gh` account, as written. **The default**: ge’s<br/>behaviour before this setting existed.                                                                                                            |
-| `footer`   | posted by the `gh` account, signed with a footer, so a reader<br/>(and [`ge.qa`](ge.qa.html.md#module-ge.qa)) can tell the agent’s posts from the<br/>operator’s on a single account. |
-| `token`    | posted with the token in `GE_AI_GH_TOKEN`: a second account’s<br/>token, or a GitHub App installation token (the app is then the<br/>author; such a token expires after an hour, so it suits short<br/>runs only).  |
+| Mode       | An `ai` post is                                                                                                                                                                                                                                 |
+|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `operator` | posted by the `gh` account, as written. **The default**: ge’s<br/>behaviour before this setting existed.                                                                                                                                        |
+| `footer`   | posted by the `gh` account, signed with a footer, so a reader<br/>(and [`ge.qa`](ge.qa.html.md#module-ge.qa)) can tell the agent’s posts from the<br/>operator’s on a single account.                             |
+| `token`    | posted with the token in `GE_AI_GH_TOKEN`: a second account’s<br/>token, or a GitHub App installation token (the app is then the<br/>author). Such a token expires after an hour: for a longer run<br/>give a *token provider* instead (below). |
+
+**Tokens that expire.** In `token` mode the token comes from a provider, a callable
+returning a fresh token, which [`gh_env()`](#ge.provenance.gh_env) calls for each post. Set
+`GE_AI_GH_TOKEN_CMD` to a command that prints one (it is split like a shell line, run
+without a shell, and it must print a newly minted token alone; the token is cached for [`TOKEN_TTL_SEC`](#ge.provenance.TOKEN_TTL_SEC), safely under an App
+token’s hour, so a run mints a few tokens, not one per post), or pass
+`ProvenanceSettings(token_provider=...)`. The fixed `GE_AI_GH_TOKEN` stays the
+default provider. [`CachedToken`](#ge.provenance.CachedToken) is the cache, with an injectable clock.
 
 In `footer` and `token` modes an `ai` post ends with a signature: an invisible
 marker ([`AI_MARKER`](#ge.provenance.AI_MARKER)), then the footer in `footer` mode. [`is_ai_post()`](#ge.provenance.is_ai_post)
@@ -38,29 +46,51 @@ Callers resolve the settings once ([`resolve_settings()`](#ge.provenance.resolve
 
 ### Module Attributes
 
-| [`MODE_ENV`](#ge.provenance.MODE_ENV)   | `operator` (default), `footer` or `token`.                          |
-|-------------------------------------------------------------|---------------------------------------------------------------------|
-| [`TOKEN_ENV`](#ge.provenance.TOKEN_ENV)  | Where `token` mode reads the AI identity's token from.              |
-| [`AI_MARKER`](#ge.provenance.AI_MARKER)  | Invisible on GitHub; starts the signature of an AI-originated post. |
+| [`MODE_ENV`](#ge.provenance.MODE_ENV)      | `operator` (default), `footer` or `token`.                               |
+|----------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`TOKEN_ENV`](#ge.provenance.TOKEN_ENV)     | Where `token` mode reads the AI identity's token from.                   |
+| [`TOKEN_CMD_ENV`](#ge.provenance.TOKEN_CMD_ENV) | A command that prints a fresh token (a provider for tokens that expire). |
+| [`TOKEN_TTL_SEC`](#ge.provenance.TOKEN_TTL_SEC) | an App installation token lives 60 minutes.                              |
+| [`AI_MARKER`](#ge.provenance.AI_MARKER)     | Invisible on GitHub; starts the signature of an AI-originated post.      |
 
 ### Functions
 
-| [`gh_env`](#ge.provenance.gh_env)(\*[, post_class, settings, environ])   | The environment `gh` runs with for this post, or `None` for the default.                                                                      |
-|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| [`is_ai_post`](#ge.provenance.is_ai_post)(body)                              | Does this post end with the signature [`sign()`](#ge.provenance.sign) adds?                                           |
-| [`resolve_settings`](#ge.provenance.resolve_settings)([settings, environ])         | `settings`, or the environment's; raises at once when `token` mode has no token, so a run fails when it starts rather than at its first post. |
-| [`settings_from_env`](#ge.provenance.settings_from_env)([environ])                  | The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).                                                                          |
-| [`sign`](#ge.provenance.sign)(body, \*[, post_class, settings])        | The body to post: unchanged unless an `ai` post in a non-default mode.                                                                        |
-| [`unsign`](#ge.provenance.unsign)(body)                                  | The body as written: everything from the signature on removed.                                                                                |
+| [`command_token`](#ge.provenance.command_token)(argv, \*[, run])              | The token a command prints, alone.                                                                                                            |
+|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`gh_env`](#ge.provenance.gh_env)(\*[, post_class, settings, environ]) | The environment `gh` runs with for this post, or `None` for the default.                                                                      |
+| [`is_ai_post`](#ge.provenance.is_ai_post)(body)                            | Does this post end with the signature [`sign()`](#ge.provenance.sign) adds?                                           |
+| [`resolve_settings`](#ge.provenance.resolve_settings)([settings, environ])       | `settings`, or the environment's; raises at once when `token` mode has no token, so a run fails when it starts rather than at its first post. |
+| [`settings_from_env`](#ge.provenance.settings_from_env)([environ])                | The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).                                                                          |
+| [`sign`](#ge.provenance.sign)(body, \*[, post_class, settings])      | The body to post: unchanged unless an `ai` post in a non-default mode.                                                                        |
+| [`unsign`](#ge.provenance.unsign)(body)                                | The body as written: everything from the signature on removed.                                                                                |
 
 ### Classes
 
-| [`ProvenanceSettings`](#ge.provenance.ProvenanceSettings)([mode, footer, token_env])   | How `ai` posts are signed.   |
-|--------------------------------------------------------------------------------------------------|------------------------------|
+| [`CachedToken`](#ge.provenance.CachedToken)(mint, \*[, ttl, clock])     | A token provider that mints through `mint` and reuses the result for `ttl` seconds.   |
+|------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`ProvenanceSettings`](#ge.provenance.ProvenanceSettings)([mode, footer, ...]) | How `ai` posts are signed.                                                            |
 
 ### ge.provenance.AI_MARKER *= '<!-- ge:ai-post -->'*
 
 Invisible on GitHub; starts the signature of an AI-originated post.
+
+### *class* ge.provenance.CachedToken(mint, \*, ttl=2700, clock=<built-in function time>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A token provider that mints through `mint` and reuses the result for `ttl` seconds.
+
+`clock` is injectable so expiry is testable. The default is wall-clock time:
+a monotonic clock stops while the machine sleeps, but a token’s hour does not.
+
+```pycon
+>>> now = [0.0]; n = iter('abc')
+>>> t = CachedToken(lambda: next(n), ttl=10, clock=lambda: now[0])
+>>> t(), t()
+('a', 'a')
+>>> now[0] = 11; t()
+'b'
+```
 
 ### ge.provenance.MODE_ENV *= 'GE_POST_PROVENANCE'*
 
@@ -69,16 +99,41 @@ Invisible on GitHub; starts the signature of an AI-originated post.
 * **Type:**
   The setting
 
-### *class* ge.provenance.ProvenanceSettings(mode='operator', footer="<sub>Posted by an AI agent on the operator's behalf.</sub>", token_env='GE_AI_GH_TOKEN')
+### *class* ge.provenance.ProvenanceSettings(mode='operator', footer="<sub>Posted by an AI agent on the operator's behalf.</sub>", token_env='GE_AI_GH_TOKEN', token_provider=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 How `ai` posts are signed. [`settings_from_env()`](#ge.provenance.settings_from_env) reads the setting;
-`footer` and `token_env` are for callers that construct settings themselves.
+`footer`, `token_env` and `token_provider` are for callers that construct
+settings themselves. `token_provider` (`token` mode; default `None`: read
+`token_env`) is called for each post and returns the token to post with.
+
+### ge.provenance.TOKEN_CMD_ENV *= 'GE_AI_GH_TOKEN_CMD'*
+
+A command that prints a fresh token (a provider for tokens that expire).
 
 ### ge.provenance.TOKEN_ENV *= 'GE_AI_GH_TOKEN'*
 
 Where `token` mode reads the AI identity’s token from.
+
+### ge.provenance.TOKEN_TTL_SEC *= 2700*
+
+an App installation token lives 60 minutes.
+
+* **Type:**
+  How long a minted token is reused
+
+### ge.provenance.command_token(argv, \*, run=<function run>)
+
+The token a command prints, alone. Errors name the command, never its output.
+
+```pycon
+>>> command_token(['echo', ' t0k '])
+'t0k'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### ge.provenance.gh_env(, post_class='ai', settings=None, environ=None)
 
@@ -86,7 +141,8 @@ The environment `gh` runs with for this post, or `None` for the default.
 
 `token` mode puts the AI identity’s token in `GH_TOKEN` and
 `GH_ENTERPRISE_TOKEN` (which `gh` prefers over its stored login) for
-`ai` posts.
+`ai` posts. The token is asked of the settings’ provider at each call, so a token
+that expires is renewed between posts.
 
 ```pycon
 >>> gh_env(settings=ProvenanceSettings()) is None
@@ -133,6 +189,8 @@ The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).
 'operator'
 >>> settings_from_env({'GE_POST_PROVENANCE': ' Footer '}).mode
 'footer'
+>>> settings_from_env({'GE_POST_PROVENANCE': 'token', 'GE_AI_GH_TOKEN_CMD': 'echo t0k'}).token_provider()
+'t0k'
 ```
 
 * **Return type:**
