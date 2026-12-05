@@ -1,0 +1,39 @@
+{
+ "repository": {
+  "id": "MDEwOlJlcG9zaXRvcnkyMTI2MTMwNDk=",
+  "discussionCategories": {
+   "nodes": [
+    {
+     "id": "MDE4OkRpc2N1c3Npb25DYXRlZ29yeTMyMTUzMjA2",
+     "name": "General",
+     "slug": "general",
+     "isAnswerable": false
+    },
+    {
+     "id": "MDE4OkRpc2N1c3Npb25DYXRlZ29yeTMyMTUzMjA4",
+     "name": "Ideas",
+     "slug": "ideas",
+     "isAnswerable": false
+    },
+    {
+     "id": "DIC_kwDODKw3uc4CBkqR",
+     "name": "Polls",
+     "slug": "polls",
+     "isAnswerable": false
+    },
+    {
+     "id": "MDE4OkRpc2N1c3Npb25DYXRlZ29yeTMyMTUzMjA3",
+     "name": "Q&A",
+     "slug": "q-a",
+     "isAnswerable": true
+    },
+    {
+     "id": "MDE4OkRpc2N1c3Npb25DYXRlZ29yeTMyMTUzMjA5",
+     "name": "Show and tell",
+     "slug": "show-and-tell",
+     "isAnswerable": false
+    }
+   ]
+  }
+ }
+}

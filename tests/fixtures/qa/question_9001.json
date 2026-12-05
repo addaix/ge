@@ -1,0 +1,61 @@
+{
+ "repository": {
+  "discussion": {
+   "id": "D_kwDOsynthA",
+   "number": 9001,
+   "title": "Squash or rebase for v2?",
+   "url": "https://github.com/octo/demo/discussions/9001",
+   "body": "Body text 7.",
+   "createdAt": "2026-11-12T07:20:37Z",
+   "closed": false,
+   "author": {
+    "login": "agent-bot"
+   },
+   "category": {
+    "name": "Q&A"
+   },
+   "answer": null,
+   "comments": {
+    "nodes": [
+     {
+      "id": "DC_kwDOsynth1",
+      "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-1",
+      "body": "Adding context.",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "authorAssociation": "OWNER",
+      "author": {
+       "login": "agent-bot"
+      },
+      "replies": {
+       "nodes": [
+        {
+         "id": "DC_kwDOsynth3",
+         "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-3",
+         "body": "Rebase, please.",
+         "createdAt": "2026-12-03T10:00:00Z",
+         "authorAssociation": "MEMBER",
+         "author": {
+          "login": "ana"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "DC_kwDOsynth2",
+      "url": "https://github.com/octo/demo/discussions/9001#discussioncomment-2",
+      "body": "I would squash.",
+      "createdAt": "2026-12-02T10:00:00Z",
+      "authorAssociation": "NONE",
+      "author": {
+       "login": "outsider"
+      },
+      "replies": {
+       "nodes": []
+      }
+     }
+    ]
+   }
+  }
+ }
+}

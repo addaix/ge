@@ -45,6 +45,7 @@ from ge.status import (
     issues_with_status,
     planning_statuses,
 )
+from ge import qa  # Q&A via Discussions: ge.qa.ask / unanswered / answer
 from ge.memory import (
     RoadmapStore,
     DecisionLog,
@@ -238,4 +239,6 @@ __all__ = [
     "Decision",
     "github_memory",
     "check_requirements",
+    # Q&A via Discussions
+    "qa",
 ]
