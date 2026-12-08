@@ -404,108 +404,110 @@
 </span><span id="line-212">    <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">token_provider</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="line-213">        <span class="n">token</span> <span class="o">=</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">token_provider</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
 </span><span id="line-214">        <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
-</span><span id="line-215">            <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MODE_ENV</span><span class="si">}</span><span class="s2">=token: the token provider returned no token"</span><span class="p">)</span>
-</span><span id="line-216">        <span class="k">return</span> <span class="n">token</span>
-</span><span id="line-217">    <span class="n">environ</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span> <span class="k">if</span> <span class="n">environ</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">environ</span>
-</span><span id="line-218">    <span class="n">token</span> <span class="o">=</span> <span class="p">(</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">token_env</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-219">    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
-</span><span id="line-220">        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span>
-</span><span id="line-221">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MODE_ENV</span><span class="si">}</span><span class="s2">=token needs the AI identity's token in </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">token_env</span><span class="si">}</span><span class="s2"> "</span>
-</span><span id="line-222">            <span class="sa">f</span><span class="s2">"(a second account's token, or a GitHub App installation token), "</span>
-</span><span id="line-223">            <span class="sa">f</span><span class="s2">"or a command that prints one in </span><span class="si">{</span><span class="n">TOKEN_CMD_ENV</span><span class="si">}</span><span class="s2">."</span>
-</span><span id="line-224">        <span class="p">)</span>
-</span><span id="line-225">    <span class="k">return</span> <span class="n">token</span>
-</span><span id="line-226">
-</span><span id="line-227">
-</span><span id="line-228"><span class="k">def</span><span class="w"> </span><span class="nf">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-229">    <span class="k">if</span> <span class="n">post_class</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">POST_CLASSES</span><span class="p">:</span>
-</span><span id="line-230">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"post_class must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">POST_CLASSES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-231">
-</span><span id="line-232">
-</span><span id="line-233"><span class="k">def</span><span class="w"> </span><span class="nf">_signature</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="n">ProvenanceSettings</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-234">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AI_MARKER</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">footer</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"footer"</span> <span class="k">else</span> <span class="n">AI_MARKER</span>
-</span><span id="line-235">
-</span><span id="line-236">
+</span><span id="line-215">            <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span>
+</span><span id="line-216">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MODE_ENV</span><span class="si">}</span><span class="s2">=token: the token provider returned no token"</span>
+</span><span id="line-217">            <span class="p">)</span>
+</span><span id="line-218">        <span class="k">return</span> <span class="n">token</span>
+</span><span id="line-219">    <span class="n">environ</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span> <span class="k">if</span> <span class="n">environ</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">environ</span>
+</span><span id="line-220">    <span class="n">token</span> <span class="o">=</span> <span class="p">(</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">token_env</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-221">    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+</span><span id="line-222">        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span>
+</span><span id="line-223">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MODE_ENV</span><span class="si">}</span><span class="s2">=token needs the AI identity's token in </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">token_env</span><span class="si">}</span><span class="s2"> "</span>
+</span><span id="line-224">            <span class="sa">f</span><span class="s2">"(a second account's token, or a GitHub App installation token), "</span>
+</span><span id="line-225">            <span class="sa">f</span><span class="s2">"or a command that prints one in </span><span class="si">{</span><span class="n">TOKEN_CMD_ENV</span><span class="si">}</span><span class="s2">."</span>
+</span><span id="line-226">        <span class="p">)</span>
+</span><span id="line-227">    <span class="k">return</span> <span class="n">token</span>
+</span><span id="line-228">
+</span><span id="line-229">
+</span><span id="line-230"><span class="k">def</span><span class="w"> </span><span class="nf">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-231">    <span class="k">if</span> <span class="n">post_class</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">POST_CLASSES</span><span class="p">:</span>
+</span><span id="line-232">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"post_class must be one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">POST_CLASSES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-233">
+</span><span id="line-234">
+</span><span id="line-235"><span class="k">def</span><span class="w"> </span><span class="nf">_signature</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="n">ProvenanceSettings</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-236">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AI_MARKER</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">footer</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"footer"</span> <span class="k">else</span> <span class="n">AI_MARKER</span>
+</span><span id="line-237">
+</span><span id="line-238">
 <div class="viewcode-block" id="sign">
 <a class="viewcode-back" href="../../_autosummary/ge.provenance.html#ge.provenance.sign">[docs]</a>
-</span><span id="line-237"><span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span>
-</span><span id="line-238">    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-239">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-240">    <span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ai"</span><span class="p">,</span>
-</span><span id="line-241">    <span class="n">settings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-242"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-243"><span class="w">    </span><span class="sd">"""The body to post: unchanged unless an ``ai`` post in a non-default mode."""</span>
-</span><span id="line-244">    <span class="n">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">)</span>
-</span><span id="line-245">    <span class="n">s</span> <span class="o">=</span> <span class="n">settings</span> <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">settings_from_env</span><span class="p">()</span>
-</span><span id="line-246">    <span class="k">if</span> <span class="n">post_class</span> <span class="o">==</span> <span class="s2">"relayed"</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"operator"</span> <span class="ow">or</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
-</span><span id="line-247">        <span class="k">return</span> <span class="n">body</span>
-</span><span id="line-248">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">_signature</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span></div>
+</span><span id="line-239"><span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span>
+</span><span id="line-240">    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-241">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-242">    <span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ai"</span><span class="p">,</span>
+</span><span id="line-243">    <span class="n">settings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-244"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-245"><span class="w">    </span><span class="sd">"""The body to post: unchanged unless an ``ai`` post in a non-default mode."""</span>
+</span><span id="line-246">    <span class="n">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">)</span>
+</span><span id="line-247">    <span class="n">s</span> <span class="o">=</span> <span class="n">settings</span> <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">settings_from_env</span><span class="p">()</span>
+</span><span id="line-248">    <span class="k">if</span> <span class="n">post_class</span> <span class="o">==</span> <span class="s2">"relayed"</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"operator"</span> <span class="ow">or</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
+</span><span id="line-249">        <span class="k">return</span> <span class="n">body</span>
+</span><span id="line-250">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">_signature</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span></div>
 
-</span><span id="line-249">
-</span><span id="line-250">
+</span><span id="line-251">
+</span><span id="line-252">
 <div class="viewcode-block" id="is_ai_post">
 <a class="viewcode-back" href="../../_autosummary/ge.provenance.html#ge.provenance.is_ai_post">[docs]</a>
-</span><span id="line-251"><span class="k">def</span><span class="w"> </span><span class="nf">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-252"><span class="w">    </span><span class="sd">"""Does this post end with the signature :func:`sign` adds?</span>
-</span><span id="line-253">
-</span><span id="line-254"><span class="sd">    Only a marker in the signature position counts (at most one line after it), so</span>
-</span><span id="line-255"><span class="sd">    a reply that quotes an AI post and goes on is still the person's own.</span>
-</span><span id="line-256">
-</span><span id="line-257"><span class="sd">    &gt;&gt;&gt; is_ai_post('b\\n\\n&lt;!-- ge:ai-post --&gt;\\n&lt;sub&gt;by a bot&lt;/sub&gt;')</span>
-</span><span id="line-258"><span class="sd">    True</span>
-</span><span id="line-259"><span class="sd">    &gt;&gt;&gt; is_ai_post('&gt; b\\n&gt; &lt;!-- ge:ai-post --&gt;\\n\\nUse B.\\nThanks.')</span>
-</span><span id="line-260"><span class="sd">    False</span>
-</span><span id="line-261"><span class="sd">    """</span>
-</span><span id="line-262">    <span class="n">body</span> <span class="o">=</span> <span class="p">(</span><span class="n">body</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
-</span><span id="line-263">    <span class="n">at</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)</span>
-</span><span id="line-264">    <span class="k">if</span> <span class="n">at</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-265">        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="line-266">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">body</span><span class="p">[</span><span class="n">at</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span></div>
+</span><span id="line-253"><span class="k">def</span><span class="w"> </span><span class="nf">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-254"><span class="w">    </span><span class="sd">"""Does this post end with the signature :func:`sign` adds?</span>
+</span><span id="line-255">
+</span><span id="line-256"><span class="sd">    Only a marker in the signature position counts (at most one line after it), so</span>
+</span><span id="line-257"><span class="sd">    a reply that quotes an AI post and goes on is still the person's own.</span>
+</span><span id="line-258">
+</span><span id="line-259"><span class="sd">    &gt;&gt;&gt; is_ai_post('b\\n\\n&lt;!-- ge:ai-post --&gt;\\n&lt;sub&gt;by a bot&lt;/sub&gt;')</span>
+</span><span id="line-260"><span class="sd">    True</span>
+</span><span id="line-261"><span class="sd">    &gt;&gt;&gt; is_ai_post('&gt; b\\n&gt; &lt;!-- ge:ai-post --&gt;\\n\\nUse B.\\nThanks.')</span>
+</span><span id="line-262"><span class="sd">    False</span>
+</span><span id="line-263"><span class="sd">    """</span>
+</span><span id="line-264">    <span class="n">body</span> <span class="o">=</span> <span class="p">(</span><span class="n">body</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
+</span><span id="line-265">    <span class="n">at</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)</span>
+</span><span id="line-266">    <span class="k">if</span> <span class="n">at</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-267">        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-268">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">body</span><span class="p">[</span><span class="n">at</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span></div>
 
-</span><span id="line-267">
-</span><span id="line-268">
+</span><span id="line-269">
+</span><span id="line-270">
 <div class="viewcode-block" id="unsign">
 <a class="viewcode-back" href="../../_autosummary/ge.provenance.html#ge.provenance.unsign">[docs]</a>
-</span><span id="line-269"><span class="k">def</span><span class="w"> </span><span class="nf">unsign</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-270"><span class="w">    </span><span class="sd">"""The body as written: everything from the signature on removed.</span>
-</span><span id="line-271">
-</span><span id="line-272"><span class="sd">    &gt;&gt;&gt; unsign(sign('a', settings=ProvenanceSettings(mode='footer', footer='old')))</span>
-</span><span id="line-273"><span class="sd">    'a'</span>
-</span><span id="line-274"><span class="sd">    """</span>
-</span><span id="line-275">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
-</span><span id="line-276">        <span class="k">return</span> <span class="n">body</span>
-</span><span id="line-277">    <span class="k">return</span> <span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()[:</span> <span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span></div>
+</span><span id="line-271"><span class="k">def</span><span class="w"> </span><span class="nf">unsign</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-272"><span class="w">    </span><span class="sd">"""The body as written: everything from the signature on removed.</span>
+</span><span id="line-273">
+</span><span id="line-274"><span class="sd">    &gt;&gt;&gt; unsign(sign('a', settings=ProvenanceSettings(mode='footer', footer='old')))</span>
+</span><span id="line-275"><span class="sd">    'a'</span>
+</span><span id="line-276"><span class="sd">    """</span>
+</span><span id="line-277">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ai_post</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
+</span><span id="line-278">        <span class="k">return</span> <span class="n">body</span>
+</span><span id="line-279">    <span class="k">return</span> <span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()[:</span> <span class="n">body</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="n">AI_MARKER</span><span class="p">)]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span></div>
 
-</span><span id="line-278">
-</span><span id="line-279">
+</span><span id="line-280">
+</span><span id="line-281">
 <div class="viewcode-block" id="gh_env">
 <a class="viewcode-back" href="../../_autosummary/ge.provenance.html#ge.provenance.gh_env">[docs]</a>
-</span><span id="line-280"><span class="k">def</span><span class="w"> </span><span class="nf">gh_env</span><span class="p">(</span>
-</span><span id="line-281">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-282">    <span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ai"</span><span class="p">,</span>
-</span><span id="line-283">    <span class="n">settings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-284">    <span class="n">environ</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-285"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-286"><span class="w">    </span><span class="sd">"""The environment ``gh`` runs with for this post, or ``None`` for the default.</span>
-</span><span id="line-287">
-</span><span id="line-288"><span class="sd">    ``token`` mode puts the AI identity's token in ``GH_TOKEN`` and</span>
-</span><span id="line-289"><span class="sd">    ``GH_ENTERPRISE_TOKEN`` (which ``gh`` prefers over its stored login) for</span>
-</span><span id="line-290"><span class="sd">    ``ai`` posts. The token is asked of the settings' provider at each call, so a token</span>
-</span><span id="line-291"><span class="sd">    that expires is renewed between posts.</span>
-</span><span id="line-292">
-</span><span id="line-293"><span class="sd">    &gt;&gt;&gt; gh_env(settings=ProvenanceSettings()) is None</span>
-</span><span id="line-294"><span class="sd">    True</span>
-</span><span id="line-295"><span class="sd">    &gt;&gt;&gt; env = gh_env(settings=ProvenanceSettings(mode='token'), environ={'GE_AI_GH_TOKEN': 't0k'})</span>
-</span><span id="line-296"><span class="sd">    &gt;&gt;&gt; env['GH_TOKEN'], env['GH_ENTERPRISE_TOKEN']</span>
-</span><span id="line-297"><span class="sd">    ('t0k', 't0k')</span>
-</span><span id="line-298"><span class="sd">    """</span>
-</span><span id="line-299">    <span class="n">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">)</span>
-</span><span id="line-300">    <span class="n">s</span> <span class="o">=</span> <span class="n">settings</span> <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">settings_from_env</span><span class="p">(</span><span class="n">environ</span><span class="p">)</span>
-</span><span id="line-301">    <span class="k">if</span> <span class="n">post_class</span> <span class="o">==</span> <span class="s2">"relayed"</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s2">"token"</span><span class="p">:</span>
-</span><span id="line-302">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-303">    <span class="n">token</span> <span class="o">=</span> <span class="n">_token</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">environ</span><span class="p">)</span>
-</span><span id="line-304">    <span class="n">environ</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span> <span class="k">if</span> <span class="n">environ</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">environ</span>
-</span><span id="line-305">    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">environ</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">var</span><span class="p">:</span> <span class="n">token</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">_GH_TOKEN_VARS</span><span class="p">}}</span></div>
+</span><span id="line-282"><span class="k">def</span><span class="w"> </span><span class="nf">gh_env</span><span class="p">(</span>
+</span><span id="line-283">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-284">    <span class="n">post_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ai"</span><span class="p">,</span>
+</span><span id="line-285">    <span class="n">settings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-286">    <span class="n">environ</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-287"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-288"><span class="w">    </span><span class="sd">"""The environment ``gh`` runs with for this post, or ``None`` for the default.</span>
+</span><span id="line-289">
+</span><span id="line-290"><span class="sd">    ``token`` mode puts the AI identity's token in ``GH_TOKEN`` and</span>
+</span><span id="line-291"><span class="sd">    ``GH_ENTERPRISE_TOKEN`` (which ``gh`` prefers over its stored login) for</span>
+</span><span id="line-292"><span class="sd">    ``ai`` posts. The token is asked of the settings' provider at each call, so a token</span>
+</span><span id="line-293"><span class="sd">    that expires is renewed between posts.</span>
+</span><span id="line-294">
+</span><span id="line-295"><span class="sd">    &gt;&gt;&gt; gh_env(settings=ProvenanceSettings()) is None</span>
+</span><span id="line-296"><span class="sd">    True</span>
+</span><span id="line-297"><span class="sd">    &gt;&gt;&gt; env = gh_env(settings=ProvenanceSettings(mode='token'), environ={'GE_AI_GH_TOKEN': 't0k'})</span>
+</span><span id="line-298"><span class="sd">    &gt;&gt;&gt; env['GH_TOKEN'], env['GH_ENTERPRISE_TOKEN']</span>
+</span><span id="line-299"><span class="sd">    ('t0k', 't0k')</span>
+</span><span id="line-300"><span class="sd">    """</span>
+</span><span id="line-301">    <span class="n">_check_class</span><span class="p">(</span><span class="n">post_class</span><span class="p">)</span>
+</span><span id="line-302">    <span class="n">s</span> <span class="o">=</span> <span class="n">settings</span> <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">settings_from_env</span><span class="p">(</span><span class="n">environ</span><span class="p">)</span>
+</span><span id="line-303">    <span class="k">if</span> <span class="n">post_class</span> <span class="o">==</span> <span class="s2">"relayed"</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s2">"token"</span><span class="p">:</span>
+</span><span id="line-304">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-305">    <span class="n">token</span> <span class="o">=</span> <span class="n">_token</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">environ</span><span class="p">)</span>
+</span><span id="line-306">    <span class="n">environ</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span> <span class="k">if</span> <span class="n">environ</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">environ</span>
+</span><span id="line-307">    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">environ</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">var</span><span class="p">:</span> <span class="n">token</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">_GH_TOKEN_VARS</span><span class="p">}}</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -520,7 +522,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=904119ea"></script>
+    <script src="../../_static/documentation_options.js?v=73657eb8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
