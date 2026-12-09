@@ -66,6 +66,8 @@ media/
     └── scene_002.jpg
 ```
 
+**Reading a video for what it says.** The frames above are a scene dump. To find out what the person in a video reports (bugs, comments, requests, each with its time, the words verbatim and the frames that show it), hand the downloaded video to the `video-read` skill, or to the `video-analyst` agent for anything longer than a short clip, when either is installed.
+
 ## Context Document Structure
 
 The markdown context document contains these sections:
