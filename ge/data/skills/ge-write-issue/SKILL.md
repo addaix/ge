@@ -69,6 +69,10 @@ back into the body — the body is the artifact, the thread is the history.
 
 ## Asking a question that gets answered
 
+- **Never ask what they already answered.** Before the question goes out, run the `qna` skill's
+  check (`qna check <project> drafts.txt`) and ask only the gap, citing what is already on record.
+  An answer can sit in an earlier issue, a call note or the reader's own documents; when a question
+  was asked and never answered, chase it as such, not as new.
 - **One question per issue.** A batched issue gets one answer and stalls on the rest. This is
   the single most common failure and it is not recoverable after the fact — you cannot split a
   half-answered issue without losing the thread.
