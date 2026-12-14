@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-09 14:49 UTC** from commit <a href="https://github.com/addaix/ge/commit/fc57152649d0d32ec1dcb64deeccc1914899d816"><code>fc57152</code></a> on branch <code>main</code>, for **ge 0.1.31** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 16:37 UTC** from commit <a href="https://github.com/addaix/ge/commit/72fd52a411d5eec58b956c739a7e1a1b2d9512ac"><code>72fd52a</code></a> on branch <code>main</code>, for **ge 0.1.32** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/ge/commit/fc57152649d0d32ec1dcb64deeccc1914899d816"><code>fc57152649d0d32ec1dcb64deeccc1914899d816</code></a> |
+| Commit              | <a href="https://github.com/addaix/ge/commit/72fd52a411d5eec58b956c739a7e1a1b2d9512ac"><code>72fd52a411d5eec58b956c739a7e1a1b2d9512ac</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/ge</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/ge/actions/runs/48328191065">48328191065</a>            |
+| Run          | <a href="https://github.com/addaix/ge/actions/runs/49336737124">49336737124</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>fc57152649d0d32ec1dcb64deeccc1914899d816</code> (in the history of the built commit) |
+| Event commit | <code>72fd52a411d5eec58b956c739a7e1a1b2d9512ac</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ge/0.1.31/">0.1.31</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ge/0.1.32/">0.1.32</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout fc57152649d0d32ec1dcb64deeccc1914899d816
+git checkout 72fd52a411d5eec58b956c739a7e1a1b2d9512ac
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
