@@ -135,6 +135,9 @@ or needs further investigation before work begins.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#ge.analysis.STALE_CLAIM_DAYS" title="ge.analysis.STALE_CLAIM_DAYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STALE_CLAIM_DAYS</span></code></a></p></td>
 <td><p>Days without activity after which an In progress / In review issue is flagged.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ge.analysis.ICEBOX_LABEL" title="ge.analysis.ICEBOX_LABEL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ICEBOX_LABEL</span></code></a></p></td>
+<td><p>The label that marks an open issue as put off on purpose (someday/maybe).</p></td>
+</tr>
 </tbody>
 </table>
 <p class="rubric">Functions</p>
@@ -151,6 +154,11 @@ or needs further investigation before work begins.</p>
 </tr>
 </tbody>
 </table>
+<dl class="py data">
+<dt class="sig sig-object py" id="ge.analysis.ICEBOX_LABEL">
+<span class="sig-prename descclassname"><span class="pre">ge.analysis.</span></span><span class="sig-name descname"><span class="pre">ICEBOX_LABEL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'icebox'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ge.analysis.ICEBOX_LABEL" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ge.analysis.ICEBOX_LABEL'">¶</a></dt>
+<dd><p>The label that marks an open issue as put off on purpose (someday/maybe).</p>
+</dd></dl>
 <dl class="py data">
 <dt class="sig sig-object py" id="ge.analysis.STALE_CLAIM_DAYS">
 <span class="sig-prename descclassname"><span class="pre">ge.analysis.</span></span><span class="sig-name descname"><span class="pre">STALE_CLAIM_DAYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">14</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ge.analysis.STALE_CLAIM_DAYS" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ge.analysis.STALE_CLAIM_DAYS'">¶</a></dt>
@@ -173,9 +181,12 @@ or needs further investigation before work begins.</p>
 <li><p>related_commits: commits mentioning this issue</p></li>
 <li><p>referenced_files: files mentioned in the issue body</p></li>
 <li><p>signals: list of human-readable observations about freshness</p></li>
-<li><p>recommendation: ‘proceed’, ‘investigate’, or ‘likely_resolved’</p></li>
+<li><p>recommendation: ‘proceed’, ‘investigate’, ‘iceboxed’ or ‘likely_resolved’</p></li>
 </ul>
 </div></blockquote>
+<p>An open issue labelled <code class="docutils literal notranslate"><span class="pre">icebox</span></code> (<a class="reference internal" href="#ge.analysis.ICEBOX_LABEL" title="ge.analysis.ICEBOX_LABEL"><code class="xref py py-data docutils literal notranslate"><span class="pre">ICEBOX_LABEL</span></code></a>) was put off on purpose:
+kept open, out of the lists until a revisit date. Its recommendation is
+<code class="docutils literal notranslate"><span class="pre">iceboxed</span></code>, so a worker asks before taking it up.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="c1"># analysis = analyze_issue('owner/repo', 42)</span>
 </span></code></pre></div>
 </div>
@@ -202,6 +213,7 @@ or needs further investigation before work begins.</p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
+<li><a :data-current="activeSection === '#ge.analysis.ICEBOX_LABEL'" class="reference internal" href="#ge.analysis.ICEBOX_LABEL"><code class="docutils literal notranslate"><span class="pre">ICEBOX_LABEL</span></code></a></li>
 <li><a :data-current="activeSection === '#ge.analysis.STALE_CLAIM_DAYS'" class="reference internal" href="#ge.analysis.STALE_CLAIM_DAYS"><code class="docutils literal notranslate"><span class="pre">STALE_CLAIM_DAYS</span></code></a></li>
 <li><a :data-current="activeSection === '#ge.analysis.analyze_issue'" class="reference internal" href="#ge.analysis.analyze_issue"><code class="docutils literal notranslate"><span class="pre">analyze_issue()</span></code></a></li>
 <li><a :data-current="activeSection === '#ge.analysis.analyze_pr'" class="reference internal" href="#ge.analysis.analyze_pr"><code class="docutils literal notranslate"><span class="pre">analyze_pr()</span></code></a></li>
@@ -219,7 +231,7 @@ or needs further investigation before work begins.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e0e570cb"></script>
+<script src="../_static/documentation_options.js?v=449df4d2"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -92,7 +92,7 @@ not available for this repository.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ge.status.issues_with_status(status, , repo=None, owner=None, extra_query='', limit=100, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.status.issues_with_status(status, `*`, repo=None, owner=None, extra_query='', limit=100, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 Yield issues in one status, across a repository or a whole owner.
 
@@ -108,7 +108,7 @@ At most `SEARCH_RESULT_CAP` results are reachable through search.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### ge.status.normalize_status(name, , statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.status.normalize_status(name, `*`, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 Return the exact status name GitHub expects for a loosely spelled one.
 
@@ -136,7 +136,7 @@ owner, or cannot be read.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
 
-### ge.status.set_issue_status(repo, number, status, , duplicate_of=None, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.status.set_issue_status(repo, number, status, `*`, duplicate_of=None, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 Set an issue’s status; GitHub closes or reopens it to match.
 
@@ -183,7 +183,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ge.status.status_query(status, , statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.status.status_query(status, `*`, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 The search qualifier for one status (exact name, quoted).
 

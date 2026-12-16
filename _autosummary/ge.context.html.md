@@ -15,7 +15,7 @@ structured context document that an AI agent can consume.
 | [`render_issue_context`](#ge.context.render_issue_context)(ctx)                          | Render issue context as a structured markdown document.       |
 | [`render_pr_context`](#ge.context.render_pr_context)(ctx)                             | Render PR context as a structured markdown document.          |
 
-### ge.context.prepare_discussion(repo, number, , output_dir=None, download_media_flag=True, describe_media=True)
+### ge.context.prepare_discussion(repo, number, `*`, output_dir=None, download_media_flag=True, describe_media=True)
 
 Prepare full context for a GitHub Discussion.
 
@@ -26,7 +26,7 @@ and writes a context document.
 >>> # ctx = prepare_discussion('owner/repo', 5)
 ```
 
-### ge.context.prepare_issue(repo, number, , output_dir=None, download_media_flag=True, describe_media=True)
+### ge.context.prepare_issue(repo, number, `*`, output_dir=None, download_media_flag=True, describe_media=True)
 
 Prepare full context for working on a GitHub issue.
 
@@ -45,7 +45,7 @@ Returns dict with all assembled context.
 >>> # ctx = prepare_issue('owner/repo', 42)
 ```
 
-### ge.context.prepare_pr(repo, number, , output_dir=None, download_media_flag=True, include_diff=True, describe_media=True)
+### ge.context.prepare_pr(repo, number, `*`, output_dir=None, download_media_flag=True, include_diff=True, describe_media=True)
 
 Prepare full context for working on or reviewing a GitHub PR.
 

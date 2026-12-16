@@ -123,7 +123,7 @@ what you did (closing first means a crash in between never acts twice).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### ge.qa.ask(repo, title, body, , mention=(), category='Q&A', title_prefix='', reuse=True, provenance=None)
+### ge.qa.ask(repo, title, body, `*`, mention=(), category='Q&A', title_prefix='', reuse=True, provenance=None)
 
 Open one Discussion for one question; return its `id`, `number`, `url`,
 `title` and `reused`.
@@ -140,7 +140,7 @@ crash does not post the question twice. `provenance` overrides the
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ge.qa.close(repo, number, , reason='RESOLVED', provenance=None)
+### ge.qa.close(repo, number, `*`, reason='RESOLVED', provenance=None)
 
 Close question *number* (`RESOLVED`, `OUTDATED` or `DUPLICATE`).
 
@@ -193,7 +193,7 @@ such repository or discussion.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ge.qa.question_body(body, , mention=())
+### ge.qa.question_body(body, `*`, mention=())
 
 The posted body: the mention line first, so the answerer sees it is theirs.
 
@@ -207,7 +207,7 @@ The posted body: the mention line first, so the answerer sees it is theirs.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ge.qa.question_category(repo, , category='Q&A')
+### ge.qa.question_category(repo, `*`, category='Q&A')
 
 The repository id and the answerable category questions go to.
 

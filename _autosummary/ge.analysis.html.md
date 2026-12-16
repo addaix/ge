@@ -9,6 +9,7 @@ or needs further investigation before work begins.
 
 | [`STALE_CLAIM_DAYS`](#ge.analysis.STALE_CLAIM_DAYS)   | Days without activity after which an In progress / In review issue is flagged.   |
 |---------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`ICEBOX_LABEL`](#ge.analysis.ICEBOX_LABEL)       | The label that marks an open issue as put off on purpose (someday/maybe).        |
 
 ### Functions
 
@@ -17,11 +18,15 @@ or needs further investigation before work begins.
 | [`analyze_pr`](#ge.analysis.analyze_pr)(repo, number)                     | Analyze a PR for review context and merge readiness.                    |
 | [`check_referenced_files`](#ge.analysis.check_referenced_files)(repo, file_paths, \*) | Check if files mentioned in an issue still exist on the default branch. |
 
+### ge.analysis.ICEBOX_LABEL *= 'icebox'*
+
+The label that marks an open issue as put off on purpose (someday/maybe).
+
 ### ge.analysis.STALE_CLAIM_DAYS *= 14*
 
 Days without activity after which an In progress / In review issue is flagged.
 
-### ge.analysis.analyze_issue(repo, number, , stale_claim_days=14)
+### ge.analysis.analyze_issue(repo, number, `*`, stale_claim_days=14)
 
 Analyze an issue for staleness and current relevance.
 
@@ -37,7 +42,12 @@ Returns a dict with:
 > - related_commits: commits mentioning this issue
 > - referenced_files: files mentioned in the issue body
 > - signals: list of human-readable observations about freshness
-> - recommendation: ‘proceed’, ‘investigate’, or ‘likely_resolved’
+> - recommendation: ‘proceed’, ‘investigate’, ‘iceboxed’ or ‘likely_resolved’
+
+An open issue labelled `icebox` ([`ICEBOX_LABEL`](#ge.analysis.ICEBOX_LABEL)) was put off on purpose:
+kept open, out of the lists until a revisit date. Its recommendation is
+`iceboxed`, so a worker asks before taking it up.
+
 ```pycon
 >>> # analysis = analyze_issue('owner/repo', 42)
 ```
@@ -52,7 +62,7 @@ Returns a dict with state, review status, CI signals, conflicts, etc.
 >>> # analysis = analyze_pr('owner/repo', 7)
 ```
 
-### ge.analysis.check_referenced_files(repo, file_paths, , ref=None)
+### ge.analysis.check_referenced_files(repo, file_paths, `*`, ref=None)
 
 Check if files mentioned in an issue still exist on the default branch.
 

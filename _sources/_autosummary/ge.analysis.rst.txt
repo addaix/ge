@@ -9,6 +9,7 @@ ge.analysis
    .. autosummary::
    
       STALE_CLAIM_DAYS
+      ICEBOX_LABEL
    
    .. rubric:: Functions
 

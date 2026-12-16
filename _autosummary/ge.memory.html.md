@@ -50,7 +50,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.memory.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
+### *class* ge.memory.DecisionLog(repo, target_number, `*`, cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 
@@ -65,7 +65,7 @@ Significant choices and course-corrections should be appended here so
 they survive into future sessions. Micro-decisions belong in local
 scratch and should be summarised at handover.
 
-#### append(summary, , rationale='', metadata=None)
+#### append(summary, `*`, rationale='', metadata=None)
 
 Post a tagged comment recording this decision.
 
@@ -75,7 +75,7 @@ populated from the GitHub response on success).
 * **Return type:**
   [`Decision`](#ge.memory.Decision)
 
-### *class* ge.memory.RoadmapStore(repo, issue_number, , cache_dir=None)
+### *class* ge.memory.RoadmapStore(repo, issue_number, `*`, cache_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -97,7 +97,7 @@ block:
 
 Tasks outside the block are ignored.
 
-#### append(title, , state=TaskState.todo)
+#### append(title, `*`, state=TaskState.todo)
 
 Add a new task to the end of the roadmap.
 
@@ -133,7 +133,7 @@ Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](h
 
 Roadmap task lifecycle state.
 
-### *class* ge.memory.TriageBacklog(repo, tracking_issue, , cache_dir=None)
+### *class* ge.memory.TriageBacklog(repo, tracking_issue, `*`, cache_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -163,7 +163,7 @@ Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](h
 
 Triage classification for an issue.
 
-### ge.memory.check_requirements(, require_project_scope=False)
+### ge.memory.check_requirements(`*`, require_project_scope=False)
 
 Verify external prerequisites for the memory layer.
 
@@ -177,7 +177,7 @@ backend to a GitHub Project.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ge.memory.github_memory(repo, , roadmap_issue=None, decisions_target=None, triage_issue=None, cache_dir=None)
+### ge.memory.github_memory(repo, `*`, roadmap_issue=None, decisions_target=None, triage_issue=None, cache_dir=None)
 
 Bundle the three stores into a “mall” dict keyed by name.
 

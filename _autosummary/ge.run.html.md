@@ -86,7 +86,7 @@ JSON-ready, for the run’s result and its decision log.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-#### *classmethod* build(, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None)
+#### *classmethod* build(`*`, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None)
 
 A scope from loose arguments, checked before anything is spawned.
 
@@ -125,7 +125,7 @@ projects root or a scratch folder, loads none of the work’s.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-### ge.run.run_roadmap(repo, roadmap_issue, , mode='auto', decisions_target=None, max_sessions=50, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None, on_session=None)
+### ge.run.run_roadmap(repo, roadmap_issue, `*`, mode='auto', decisions_target=None, max_sessions=50, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None, on_session=None)
 
 Drive a roadmap issue to completion.
 
@@ -163,7 +163,7 @@ exactly one roadmap step. The loop terminates when:
 The result carries `scope` ([`SessionScope.as_dict()`](#ge.run.SessionScope.as_dict)), so a later
 diagnosis can see what the sessions could see.
 
-### ge.run.run_triage(repos, , tracking_repo, tracking_issue, phase='analyze', mode='auto', max_sessions=50, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None, on_session=None)
+### ge.run.run_triage(repos, `*`, tracking_repo, tracking_issue, phase='analyze', mode='auto', max_sessions=50, cwd=None, add_dirs=(), read_first=(), skills=(), model=None, effort=None, on_session=None)
 
 Drive a cross-repo triage backlog.
 

@@ -403,9 +403,12 @@ I/O methods; the public interface stays the same.</p>
 <li><p>related_commits: commits mentioning this issue</p></li>
 <li><p>referenced_files: files mentioned in the issue body</p></li>
 <li><p>signals: list of human-readable observations about freshness</p></li>
-<li><p>recommendation: ‘proceed’, ‘investigate’, or ‘likely_resolved’</p></li>
+<li><p>recommendation: ‘proceed’, ‘investigate’, ‘iceboxed’ or ‘likely_resolved’</p></li>
 </ul>
 </div></blockquote>
+<p>An open issue labelled <code class="docutils literal notranslate"><span class="pre">icebox</span></code> (<code class="xref py py-data docutils literal notranslate"><span class="pre">ICEBOX_LABEL</span></code>) was put off on purpose:
+kept open, out of the lists until a revisit date. Its recommendation is
+<code class="docutils literal notranslate"><span class="pre">iceboxed</span></code>, so a worker asks before taking it up.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="c1"># analysis = analyze_issue('owner/repo', 42)</span>
 </span></code></pre></div>
 </div>
@@ -875,7 +878,7 @@ left untouched.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e0e570cb"></script>
+<script src="../_static/documentation_options.js?v=449df4d2"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

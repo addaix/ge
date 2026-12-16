@@ -25,7 +25,7 @@ private repo access is handled by the user’s existing gh auth.
 | [`get_timeline`](#ge.github.get_timeline)(repo, number)                     | Fetch the issue/PR timeline (events: referenced, closed, labeled, ...).                                                                 |
 | [`mentions_issue`](#ge.github.mentions_issue)(text, number)                   | Whether *text* references issue *number* as `#number` (GitHub search ignores the `#`, so a search for it also matches the bare number). |
 
-### ge.github.find_related_commits(repo, issue_number, , limit=20)
+### ge.github.find_related_commits(repo, issue_number, `*`, limit=20)
 
 Find recent commits that reference this issue number.
 
@@ -76,7 +76,7 @@ Fetch a GitHub Discussion via GraphQL (discussions aren’t in REST API).
 >>> # disc = get_discussion('owner/repo', 5)
 ```
 
-### ge.github.get_file_at_ref(repo, path, , ref='HEAD')
+### ge.github.get_file_at_ref(repo, path, `*`, ref='HEAD')
 
 Fetch a file’s content at a specific git ref (branch, tag, sha).
 

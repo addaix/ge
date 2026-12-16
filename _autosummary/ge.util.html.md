@@ -72,7 +72,7 @@ Returns list of dicts with keys: url, alt, kind (‘image’, ‘video’, or �
 'image'
 ```
 
-### ge.util.gh_api(endpoint, , method='GET', params=None, paginate=False, raw=False, body=None, process_env=None)
+### ge.util.gh_api(endpoint, `*`, method='GET', params=None, paginate=False, raw=False, body=None, process_env=None)
 
 Call the GitHub REST API via gh CLI.
 
@@ -94,7 +94,7 @@ Get the current gh auth token for authenticated downloads.
 >>> # token = gh_auth_token()
 ```
 
-### ge.util.gh_graphql(query, , process_env=None, \*\*variables)
+### ge.util.gh_graphql(query, `*`, process_env=None, \*\*variables)
 
 Run a GraphQL query or mutation via `gh api graphql`; return its `data`.
 
@@ -149,7 +149,7 @@ Parse ‘owner/repo’ or full GitHub URL into (owner, repo).
 ('thorwhalen', 'dol')
 ```
 
-### ge.util.resolve_target(user_input, , current_repo=None)
+### ge.util.resolve_target(user_input, `*`, current_repo=None)
 
 Resolve flexible user input into a structured target for ge workflows.
 

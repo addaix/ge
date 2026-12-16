@@ -69,7 +69,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A logged decision (rendered as a tagged comment on an issue/PR).
 
-### *class* ge.DecisionLog(repo, target_number, , cache_dir=None, provenance=None)
+### *class* ge.DecisionLog(repo, target_number, `*`, cache_dir=None, provenance=None)
 
 Bases: [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)
 
@@ -84,7 +84,7 @@ Significant choices and course-corrections should be appended here so
 they survive into future sessions. Micro-decisions belong in local
 scratch and should be summarised at handover.
 
-#### append(summary, , rationale='', metadata=None)
+#### append(summary, `*`, rationale='', metadata=None)
 
 Post a tagged comment recording this decision.
 
@@ -94,7 +94,7 @@ populated from the GitHub response on success).
 * **Return type:**
   [`Decision`](ge.memory.html.md#ge.memory.Decision)
 
-### *class* ge.RoadmapStore(repo, issue_number, , cache_dir=None)
+### *class* ge.RoadmapStore(repo, issue_number, `*`, cache_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -116,7 +116,7 @@ block:
 
 Tasks outside the block are ignored.
 
-#### append(title, , state=TaskState.todo)
+#### append(title, `*`, state=TaskState.todo)
 
 Add a new task to the end of the roadmap.
 
@@ -152,7 +152,7 @@ Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](h
 
 Roadmap task lifecycle state.
 
-### *class* ge.TriageBacklog(repo, tracking_issue, , cache_dir=None)
+### *class* ge.TriageBacklog(repo, tracking_issue, `*`, cache_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -182,7 +182,7 @@ Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](h
 
 Triage classification for an issue.
 
-### ge.analyze_issue(repo, number, , stale_claim_days=14)
+### ge.analyze_issue(repo, number, `*`, stale_claim_days=14)
 
 Analyze an issue for staleness and current relevance.
 
@@ -198,7 +198,12 @@ Returns a dict with:
 > - related_commits: commits mentioning this issue
 > - referenced_files: files mentioned in the issue body
 > - signals: list of human-readable observations about freshness
-> - recommendation: ‘proceed’, ‘investigate’, or ‘likely_resolved’
+> - recommendation: ‘proceed’, ‘investigate’, ‘iceboxed’ or ‘likely_resolved’
+
+An open issue labelled `icebox` (`ICEBOX_LABEL`) was put off on purpose:
+kept open, out of the lists until a revisit date. Its recommendation is
+`iceboxed`, so a worker asks before taking it up.
+
 ```pycon
 >>> # analysis = analyze_issue('owner/repo', 42)
 ```
@@ -213,7 +218,7 @@ Returns a dict with state, review status, CI signals, conflicts, etc.
 >>> # analysis = analyze_pr('owner/repo', 7)
 ```
 
-### ge.check_requirements(, require_project_scope=False)
+### ge.check_requirements(`*`, require_project_scope=False)
 
 Verify external prerequisites for the memory layer.
 
@@ -270,7 +275,7 @@ Requires the `anthropic` package and a valid `ANTHROPIC_API_KEY`.
 >>> # description = describe_images('screenshot.png', 'error.jpg')
 ```
 
-### ge.extract_video_frames(video_path, , n_frames=5, output_dir=None, mode='scene', scene_threshold=0.3)
+### ge.extract_video_frames(video_path, `*`, n_frames=5, output_dir=None, mode='scene', scene_threshold=0.3)
 
 Extract representative frames from a video file using ffmpeg.
 
@@ -290,7 +295,7 @@ Returns list of paths to extracted frame images (JPEG).
 >>> # frames = extract_video_frames('demo.mp4', mode='uniform', n_frames=5)
 ```
 
-### ge.find_related_commits(repo, issue_number, , limit=20)
+### ge.find_related_commits(repo, issue_number, `*`, limit=20)
 
 Find recent commits that reference this issue number.
 
@@ -349,7 +354,7 @@ Fetch the raw diff of a PR.
 >>> # diff = get_pr_diff('owner/repo', 7)
 ```
 
-### ge.github_memory(repo, , roadmap_issue=None, decisions_target=None, triage_issue=None, cache_dir=None)
+### ge.github_memory(repo, `*`, roadmap_issue=None, decisions_target=None, triage_issue=None, cache_dir=None)
 
 Bundle the three stores into a “mall” dict keyed by name.
 
@@ -365,7 +370,7 @@ requires `triage_issue` (the tracking issue holding the JSON block).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`object`](https://docs.python.org/3/builtins/functions.html#object)]
 
-### ge.install_skills(, target_dir=None)
+### ge.install_skills(`*`, target_dir=None)
 
 Symlink ge skills into ~/.claude/skills/ for global discovery.
 
@@ -388,7 +393,7 @@ not available for this repository.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### ge.issues_with_status(status, , repo=None, owner=None, extra_query='', limit=100, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.issues_with_status(status, `*`, repo=None, owner=None, extra_query='', limit=100, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 Yield issues in one status, across a repository or a whole owner.
 
@@ -414,7 +419,7 @@ owner, or cannot be read.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
 
-### ge.prepare(url_or_spec, number=None, , output_dir=None, describe_media=True, \*\*kwargs)
+### ge.prepare(url_or_spec, number=None, `*`, output_dir=None, describe_media=True, \*\*kwargs)
 
 Prepare context from a GitHub URL or repo+number.
 
@@ -430,7 +435,7 @@ the agent gets visual context without manual image pasting.
 >>> # ctx = ge.prepare('https://github.com/owner/repo/discussions/5')
 ```
 
-### ge.prepare_discussion(repo, number, , output_dir=None, download_media_flag=True, describe_media=True)
+### ge.prepare_discussion(repo, number, `*`, output_dir=None, download_media_flag=True, describe_media=True)
 
 Prepare full context for a GitHub Discussion.
 
@@ -441,7 +446,7 @@ and writes a context document.
 >>> # ctx = prepare_discussion('owner/repo', 5)
 ```
 
-### ge.prepare_issue(repo, number, , output_dir=None, download_media_flag=True, describe_media=True)
+### ge.prepare_issue(repo, number, `*`, output_dir=None, download_media_flag=True, describe_media=True)
 
 Prepare full context for working on a GitHub issue.
 
@@ -460,7 +465,7 @@ Returns dict with all assembled context.
 >>> # ctx = prepare_issue('owner/repo', 42)
 ```
 
-### ge.prepare_pr(repo, number, , output_dir=None, download_media_flag=True, include_diff=True, describe_media=True)
+### ge.prepare_pr(repo, number, `*`, output_dir=None, download_media_flag=True, include_diff=True, describe_media=True)
 
 Prepare full context for working on or reviewing a GitHub PR.
 
@@ -482,7 +487,7 @@ Returns a dict with:
 >>> # result = process_all_media(issue_body)
 ```
 
-### ge.resolve_target(user_input, , current_repo=None)
+### ge.resolve_target(user_input, `*`, current_repo=None)
 
 Resolve flexible user input into a structured target for ge workflows.
 
@@ -522,7 +527,7 @@ Returns a dict with:
 ('owner/repo', 42, 'repo_number')
 ```
 
-### ge.set_issue_status(repo, number, status, , duplicate_of=None, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
+### ge.set_issue_status(repo, number, status, `*`, duplicate_of=None, statuses=('Backlog', 'Todo', 'In progress', 'In review', 'Done', 'Not planned', 'Duplicate'))
 
 Set an issue’s status; GitHub closes or reopens it to match.
 
@@ -541,7 +546,7 @@ if that is not what you want.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ge.uninstall_skills(, target_dir=None)
+### ge.uninstall_skills(`*`, target_dir=None)
 
 Remove ge skill symlinks from ~/.claude/skills/.
 

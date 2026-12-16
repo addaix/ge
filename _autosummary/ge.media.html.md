@@ -58,7 +58,7 @@ Requires the `anthropic` package and a valid `ANTHROPIC_API_KEY`.
 >>> # description = describe_images('screenshot.png', 'error.jpg')
 ```
 
-### ge.media.download_media(markdown, output_dir=None, , download_images=True, download_videos=True)
+### ge.media.download_media(markdown, output_dir=None, `*`, download_images=True, download_videos=True)
 
 Download all media referenced in markdown to a local directory.
 
@@ -71,7 +71,7 @@ Returns a dict with:
 >>> # result = download_media('![img](https://example.com/a.png)', '/tmp/media')
 ```
 
-### ge.media.extract_video_frames(video_path, , n_frames=5, output_dir=None, mode='scene', scene_threshold=0.3)
+### ge.media.extract_video_frames(video_path, `*`, n_frames=5, output_dir=None, mode='scene', scene_threshold=0.3)
 
 Extract representative frames from a video file using ffmpeg.
 

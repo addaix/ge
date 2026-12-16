@@ -135,7 +135,7 @@ The token a command prints, alone. Errors name the command, never its output.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ge.provenance.gh_env(, post_class='ai', settings=None, environ=None)
+### ge.provenance.gh_env(`*`, post_class='ai', settings=None, environ=None)
 
 The environment `gh` runs with for this post, or `None` for the default.
 
@@ -172,7 +172,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### ge.provenance.resolve_settings(settings=None, , environ=None)
+### ge.provenance.resolve_settings(settings=None, `*`, environ=None)
 
 `settings`, or the environment’s; raises at once when `token` mode has
 no token, so a run fails when it starts rather than at its first post.
@@ -196,7 +196,7 @@ The settings from `GE_POST_PROVENANCE` (unset or empty: `operator`).
 * **Return type:**
   [`ProvenanceSettings`](#ge.provenance.ProvenanceSettings)
 
-### ge.provenance.sign(body, , post_class='ai', settings=None)
+### ge.provenance.sign(body, `*`, post_class='ai', settings=None)
 
 The body to post: unchanged unless an `ai` post in a non-default mode.
 
