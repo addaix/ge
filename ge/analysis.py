@@ -60,6 +60,10 @@ def _extract_file_refs(markdown):
     return list(paths)
 
 
+#: The label that marks an open issue as put off on purpose (someday/maybe).
+ICEBOX_LABEL = "icebox"
+
+
 def analyze_issue(repo, number, *, stale_claim_days=STALE_CLAIM_DAYS):
     """Analyze an issue for staleness and current relevance.
 
@@ -74,7 +78,11 @@ def analyze_issue(repo, number, *, stale_claim_days=STALE_CLAIM_DAYS):
       - related_commits: commits mentioning this issue
       - referenced_files: files mentioned in the issue body
       - signals: list of human-readable observations about freshness
-      - recommendation: 'proceed', 'investigate', or 'likely_resolved'
+      - recommendation: 'proceed', 'investigate', 'iceboxed' or 'likely_resolved'
+
+    An open issue labelled ``icebox`` (:data:`ICEBOX_LABEL`) was put off on purpose:
+    kept open, out of the lists until a revisit date. Its recommendation is
+    ``iceboxed``, so a worker asks before taking it up.
 
     >>> # analysis = analyze_issue('owner/repo', 42)
     """
@@ -143,6 +151,12 @@ def analyze_issue(repo, number, *, stale_claim_days=STALE_CLAIM_DAYS):
     if related_commits:
         signals.append(f"{len(related_commits)} commit(s) reference this issue")
 
+    iceboxed = any(l.lower() == ICEBOX_LABEL for l in labels)
+    if iceboxed:
+        signals.append(
+            "Iceboxed: put off on purpose until a revisit date; ask before taking it up"
+        )
+
     # Labels hinting at status
     status_labels = {"wontfix", "duplicate", "invalid", "stale", "resolved"}
     found_status = [l for l in labels if l.lower() in status_labels]
@@ -191,6 +205,8 @@ def analyze_issue(repo, number, *, stale_claim_days=STALE_CLAIM_DAYS):
     # Recommendation
     if state == "closed":
         recommendation = "likely_resolved"
+    elif iceboxed:
+        recommendation = "iceboxed"
     elif merged_prs or found_status or claimed:
         recommendation = "investigate"
     elif last_activity_days and last_activity_days > 365:
