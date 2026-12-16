@@ -156,6 +156,12 @@ class TestAnalyzeIssue:
         result = self._run(issue)
         assert result['recommendation'] == 'investigate'
 
+    def test_an_iceboxed_issue_is_not_proceed(self):
+        issue = _make_issue(state='open', labels=['Icebox'])
+        result = self._run(issue)
+        assert result['recommendation'] == 'iceboxed'
+        assert any(s.startswith('Iceboxed') for s in result['signals'])
+
     def test_open_no_concerning_signals(self):
         issue = _make_issue(state='open', created_days_ago=10, updated_days_ago=2)
         result = self._run(issue)

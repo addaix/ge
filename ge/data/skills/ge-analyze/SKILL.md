@@ -34,7 +34,7 @@ Returns a dict with:
 | `related_commits` | list[dict] | Commits that reference this issue |
 | `referenced_files` | list[dict] | Files mentioned in the issue body, with existence check |
 | `signals` | list[str] | Human-readable signal descriptions |
-| `recommendation` | str | One of: `proceed`, `investigate`, `likely_resolved` |
+| `recommendation` | str | One of: `proceed`, `investigate`, `iceboxed`, `likely_resolved` |
 
 ### Interpreting issue recommendations
 
@@ -42,6 +42,7 @@ A `status` of `In progress` or `In review` means the issue is claimed; the signa
 
 - **`proceed`** — Issue is open, active, and unresolved. Safe to work on.
 - **`investigate`** — Mixed signals. There may be related merged PRs, recent activity suggesting partial resolution, or the issue is very old. Ask the user before investing effort.
+- **`iceboxed`** — Open, but labelled `icebox`: put off on purpose until a revisit date. Do not start it; ask the user whether to take it out of the icebox first.
 - **`likely_resolved`** — Issue is closed, or has strong resolution signals (merged fix PRs, closing comments). Confirm with the user that they still want work done.
 
 ## PR Analysis

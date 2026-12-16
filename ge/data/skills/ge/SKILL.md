@@ -108,6 +108,7 @@ The context includes an analysis with a `recommendation` field:
 **For issues:**
 - `proceed` — Active and unresolved. Go ahead.
 - `investigate` — May be partially resolved. Check with the user before working.
+- `iceboxed` — Open but labelled `icebox`: put off on purpose until a revisit date (the date is in a comment). Do not start it; ask the user whether to thaw it first.
 - `likely_resolved` — Closed or strong resolution signals. Confirm with the user.
 
 **For PRs:**
