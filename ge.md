@@ -1,4 +1,4 @@
-> built 2026-12-16 09:18 UTC from daf5709 (main) · ge 0.1.33. Details: build_info.json
+> built 2026-12-20 11:42 UTC from 5fda766 (main) · ge 0.1.34. Details: build_info.json
 
 # index.html.md
 
@@ -2844,7 +2844,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 09:18 UTC** from commit daf5709 on branch main, for **ge 0.1.33** (from pyproject.toml).
+This documentation was built on **2026-12-20 11:42 UTC** from commit 5fda766 on branch main, for **ge 0.1.34** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2853,7 +2853,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | daf57099daa0eebbff0722991cfbd8acfc2a883e |
+| Commit              | 5fda766da810e78990e40f5908bccdc2cfa8b684 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2864,9 +2864,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ge                                                                     |
-| Run          | 49762036663                                                                   |
+| Run          | 50620397897                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | daf57099daa0eebbff0722991cfbd8acfc2a883e (in the history of the built commit) |
+| Event commit | 5fda766da810e78990e40f5908bccdc2cfa8b684 (in the history of the built commit) |
 
 ## Tools
 
@@ -2891,13 +2891,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.33, the same as the documented version.
+Latest release: 0.1.34, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout daf57099daa0eebbff0722991cfbd8acfc2a883e
+git checkout 5fda766da810e78990e40f5908bccdc2cfa8b684
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
