@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.1.35] - 2026-12-20
+
+- ge-write-issue: no description of a private repository in public text ([#36](https://github.com/addaix/ge/pull/36))
+
 ## [0.1.34] - 2026-12-16
 
 - analyze_issue: an open issue labelled icebox is 'iceboxed', not 'proceed' ([#35](https://github.com/addaix/ge/pull/35))
