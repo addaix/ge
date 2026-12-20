@@ -126,6 +126,11 @@ back into the body — the body is the artifact, the thread is the history.
 - A to-do for the repo's owner as its developer or operator (a token, a credential, an OAuth
   consent, an account, billing) never goes in a public tracker, even when it is about that
   repo: the `needs-human` skill says where it goes instead.
+- In a public repo, no description of a private repository: its state, incidents, outages or
+  how it is run ("a private repo with heavy concurrency", "its CI could not clone X"), even
+  with no name and no number; name and path checks miss such a sentence. You may name a
+  private repository the public one already names (a documented companion, a dependency in
+  its own manifest), but not describe it; any other private repository is not named at all.
 - Read it as the recipient: stop after two sentences and ask whether you would know what to do.
 - If it is going to a client, **show it to the user before posting** unless they have said
   otherwise for this batch.
