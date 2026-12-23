@@ -235,11 +235,19 @@ def _splice_block(
     'x\\n\\n<!--B-->\\ninside\\n<!--E-->'
     >>> _splice_block('pre <!--B-->\\nold\\n<!--E--> post', '<!--B-->', '<!--E-->', 'new')
     'pre <!--B-->\\nnew\\n<!--E--> post'
+
+    ``inner`` goes in as it is, backslashes included:
+
+    >>> print(_splice_block('<!--B-->old<!--E-->', '<!--B-->', '<!--E-->', r'\\u00e9 \\n'))
+    <!--B-->
+    \\u00e9 \\n
+    <!--E-->
     """
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.DOTALL)
     replacement = f"{begin}\n{inner}\n{end}"
     if pattern.search(body):
-        return pattern.sub(replacement, body)
+        # a function, so that a backslash in the text is not read as a regex escape
+        return pattern.sub(lambda _: replacement, body)
     sep = "\n\n" if body and not body.endswith("\n\n") else ""
     extras = (header + "\n") if header else ""
     return f"{body}{sep}{extras}{replacement}"
@@ -649,14 +657,36 @@ class TriageBacklog(MutableMapping):
 
     # ----- backing I/O ----- #
 
+    def _parse_block(self, body: str) -> list[dict]:
+        """The triage block's items: none when there is no block, or an empty one.
+
+        A damaged block raises ``ValueError``: read as empty, it would be lost at the
+        next write.
+        """
+        block = _extract_block(body, TRIAGE_BEGIN, TRIAGE_END)
+        if block is None and TRIAGE_BEGIN not in body:
+            return []
+        if block is None:
+            problem = f"it has no closing {TRIAGE_END}"
+        else:
+            try:
+                data = json.loads(block or "[]")
+            except json.JSONDecodeError as e:
+                problem = f"it is not valid JSON ({e})"
+            else:
+                if isinstance(data, list) and all(isinstance(d, dict) for d in data):
+                    return data
+                problem = "it is not a JSON list of objects"
+        raise ValueError(
+            f"The triage block in {self.repo}#{self.tracking_issue} is damaged: {problem}. "
+            "Repair it in the issue's body (its edit history has the former text); "
+            "nothing was changed."
+        )
+
     def _fetch(self) -> dict[str, TriageEntry]:
         issue = _get_issue_body(self.repo, self.tracking_issue)
         body = issue.get("body") or ""
-        block = _extract_block(body, TRIAGE_BEGIN, TRIAGE_END) or "[]"
-        try:
-            data = json.loads(block)
-        except json.JSONDecodeError:
-            data = []
+        data = self._parse_block(body)
         entries: dict[str, TriageEntry] = {}
         for d in data:
             ref = d.get("ref")
