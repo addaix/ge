@@ -152,13 +152,13 @@ def gh_graphql(query, *, process_env=None, **variables):
 
 
 def gh_auth_token():
-    """Get the current gh auth token for authenticated downloads.
+    """Get the gh auth token for github.com, for authenticated downloads.
 
     >>> # token = gh_auth_token()
     """
     _check_gh()
     result = subprocess.run(
-        ["gh", "auth", "token"],
+        ["gh", "auth", "token", "--hostname", "github.com"],
         capture_output=True,
         text=True,
     )
