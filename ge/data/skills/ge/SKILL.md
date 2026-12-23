@@ -99,7 +99,7 @@ ctx = ge.prepare(target["repo"], target["number"])
 # ctx['output_dir'] has the path to the context files
 ```
 
-This auto-detects type (issue/PR/discussion; when `target["source"]` is `"url"`, pass the URL itself, `ge.prepare(url)`, which already says it), fetches everything, downloads media, runs analysis, and generates image descriptions if `anthropic` is available.
+This auto-detects type (issue/PR/discussion), fetches everything, downloads media, runs analysis, and generates image descriptions if `anthropic` is available.
 
 ### Step 3: Check the recommendation
 
