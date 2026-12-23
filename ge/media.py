@@ -5,12 +5,20 @@ auth via gh token. Extracts representative frames from videos using ffmpeg.
 Provides AI-powered image description and clipboard montage utilities.
 """
 
+import contextlib
 import subprocess
 import re
 import shutil
 import base64
+import string
 import sys
+import threading
+import time
+import uuid
+from http.client import HTTPException
 from pathlib import Path
+from urllib.parse import quote
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from ge.util import (
     extract_media_urls,
@@ -19,6 +27,14 @@ from ge.util import (
     ensure_dir,
     check_ffmpeg,
 )
+
+# The hosts that serve GitHub's own media and accept the gh token.
+GH_TOKEN_HOSTS = frozenset({"github.com", "raw.githubusercontent.com"})
+
+_CHUNK_SIZE = 64 * 1024
+
+# Well under the usual 255, which leaves room for a counter and an extension.
+_MAX_NAME_BYTES = 150
 
 
 def _detect_media_type(filepath):
@@ -70,32 +86,140 @@ def _sanitize_filename(url):
     name = clean.rstrip("/").split("/")[-1]
     # Remove unsafe chars
     name = re.sub(r"[^\w.\-]", "_", name)
-    return name or "unnamed"
+    if len(name.encode()) > _MAX_NAME_BYTES:
+        head = name.encode()[:_MAX_NAME_BYTES].decode(errors="ignore")
+        name = head + Path(name).suffix[:8]
+    # "." and ".." name directories, not files
+    return name if name.strip(".") else "unnamed"
 
 
-def _download_file(url, dest_path):
-    """Download a file, using gh auth token for GitHub URLs.
+def _optional_gh_token():
+    """The gh token, or None when gh has none to give (public media still load)."""
+    try:
+        return gh_auth_token()
+    except (OSError, RuntimeError):
+        return None
 
-    Returns True on success, False on failure.
+
+def _media_request(url, *, token_hosts=GH_TOKEN_HOSTS):
+    """Build the request for one media URL: http(s) only.
+
+    The gh token is attached only to an https URL whose host is exactly one of
+    *token_hosts* (so no port and no userinfo). ``request.token_hosts`` says
+    where a redirect of this request may still use it: the same host, or nowhere.
+
+    >>> _media_request('file:///etc/hosts')
+    Traceback (most recent call last):
+        ...
+    ValueError: Not an http(s) URL
+    >>> _media_request('https://example.com/a.png').token_hosts
+    frozenset()
     """
-    headers = []
-    if "github" in url or "githubusercontent" in url:
-        try:
-            token = gh_auth_token()
-            headers = ["-H", f"Authorization: token {token}"]
-        except Exception:
-            pass  # Try without auth
+    request = Request(quote(url, safe=string.punctuation), headers={"User-Agent": "ge"})
+    if request.type not in ("http", "https"):
+        raise ValueError("Not an http(s) URL")
+    # request.host is what the connection is opened to, so there is no second
+    # reading of the URL that could disagree with this check.
+    host = (request.host or "").lower()
+    request.token_hosts = frozenset()
+    if request.type == "https" and host in token_hosts:
+        token = _optional_gh_token()
+        if token:
+            # "unredirected": urllib never copies this header to another request
+            request.add_unredirected_header("Authorization", f"token {token}")
+            request.token_hosts = frozenset({host})
+    return request
 
-    cmd = ["curl", "-sL", "-o", str(dest_path), "--max-time", "30"] + headers + [url]
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
+
+class _MediaRedirectHandler(HTTPRedirectHandler):
+    """Follow redirects, building each new request with :func:`_media_request`."""
+
+    http_error_308 = HTTPRedirectHandler.http_error_302  # Python 3.10 has none
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        fp.close()  # urllib would read the whole body of the redirect first
+        return _media_request(newurl, token_hosts=req.token_hosts)
+
+
+def _fetch(url, partial, *, max_seconds):
+    """Download *url* to the new file *partial*; True when it is complete."""
+    deadline = time.monotonic() + max_seconds
+
+    def check_time():
+        if time.monotonic() > deadline:
+            raise TimeoutError("Download took too long")
+
+    try:
+        request = _media_request(url)
+        check_time()  # gh may have been slow to give the token
+        opener = build_opener(_MediaRedirectHandler)
+        with opener.open(request, timeout=max_seconds) as response:
+            check_time()
+            with open(partial, "xb") as f:
+                while chunk := response.read1(_CHUNK_SIZE):
+                    f.write(chunk)
+                    check_time()
+            check_time()
+            if response.length:  # bytes announced but not received
+                raise ValueError("Incomplete download")
+        if partial.stat().st_size == 0:
+            raise ValueError("Empty download")
+        return True
+    except (OSError, ValueError, HTTPException):
+        _discard(partial)
         return False
 
-    # Verify we got something real (not an HTML error page for small files)
-    if dest_path.stat().st_size == 0:
-        dest_path.unlink(missing_ok=True)
+
+def _discard(path):
+    """Remove a file if possible (Windows refuses while it is open)."""
+    with contextlib.suppress(OSError):
+        path.unlink()
+
+
+def _download_file(url, dest_path, *, max_seconds=30):
+    """Download an http(s) URL to *dest_path*, authenticated on GitHub's own hosts.
+
+    Returns True on success. Returns False on failure, which leaves *dest_path* as
+    it was. HTTP proxies are taken from the environment; SOCKS is not supported.
+    """
+    dest_path = Path(dest_path)
+    partial = dest_path.parent / f".{uuid.uuid4().hex}.part"
+    outcome = []
+
+    def work():
+        outcome.append(_fetch(url, partial, max_seconds=max_seconds))
+
+    # Socket timeouts bound one read, not a name lookup, a connection to many
+    # addresses or slow headers, so the whole download gets a thread to wait for.
+    # An abandoned thread may outlive this call, but only this call, never the
+    # thread, puts a file at dest_path.
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(max_seconds)
+    try:
+        if outcome != [True]:
+            return False
+        partial.replace(dest_path)
+        return True
+    except OSError:
         return False
-    return True
+    finally:
+        _discard(partial)
+
+
+def _unique_name(name, used_names):
+    """Add a counter to *name* if it is in *used_names*, and record the result.
+
+    >>> used = {'a.png'}
+    >>> _unique_name('a.png', used), _unique_name('a.png', used)
+    ('a_1.png', 'a_2.png')
+    """
+    base, counter = Path(name), 1
+    while name in used_names:
+        name = f"{base.stem}_{counter}{base.suffix}"
+        counter += 1
+    used_names.add(name)
+    return name
 
 
 def download_media(
@@ -133,19 +257,7 @@ def download_media(
             continue
 
         url = item["url"]
-        name = _sanitize_filename(url)
-
-        # Ensure unique filename
-        base_name = name
-        counter = 1
-        while name in used_names:
-            stem = Path(base_name).stem
-            suffix = Path(base_name).suffix
-            name = f"{stem}_{counter}{suffix}"
-            counter += 1
-        used_names.add(name)
-
-        dest = out / name
+        dest = out / _unique_name(_sanitize_filename(url), used_names)
         ok = _download_file(url, dest)
 
         # Detect actual content type and add extension if missing
@@ -154,9 +266,12 @@ def download_media(
             if detected_kind:
                 kind = detected_kind
             if ext and not dest.suffix:
-                new_dest = dest.with_name(dest.name + ext)
-                dest.rename(new_dest)
-                dest = new_dest
+                new_dest = out / _unique_name(dest.name + ext, used_names)
+                try:
+                    dest = dest.replace(new_dest)
+                except OSError:  # a directory has that name
+                    _discard(dest)
+                    ok = False
 
         entry = {
             "url": url,
