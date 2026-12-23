@@ -645,7 +645,10 @@ owner, or cannot be read.</p>
 <dt class="sig sig-object py" id="ge.prepare">
 <span class="sig-prename descclassname"><span class="pre">ge.</span></span><span class="sig-name descname"><span class="pre">prepare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url_or_spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">number</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">describe_media</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ge.html#prepare"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ge.prepare" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ge.prepare'">¶</a></dt>
 <dd><p>Prepare context from a GitHub URL or repo+number.</p>
-<p>Automatically detects whether it’s an issue, PR, or discussion.</p>
+<p>Automatically detects whether it’s an issue, PR, or discussion: a URL says so
+itself; for a <em>number</em> with <code class="docutils literal notranslate"><span class="pre">'owner/repo'</span></code> or an <code class="docutils literal notranslate"><span class="pre">/issues/</span></code> URL, GitHub is
+asked. An error
+other than “not found” (no access, rate limit, no network) is raised as it is.</p>
 <p>When <code class="docutils literal notranslate"><span class="pre">describe_media</span></code> is True (default) and the <code class="docutils literal notranslate"><span class="pre">anthropic</span></code> package
 is available, downloaded images are described via the Claude API so
 the agent gets visual context without manual image pasting.</p>
@@ -878,7 +881,7 @@ left untouched.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=2b6ce006"></script>
+<script src="../_static/documentation_options.js?v=1c946a6c"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-23 01:39 UTC from 975de49 (main) · ge 0.1.35. Details: build_info.json
+> built 2026-12-23 17:53 UTC from e982e9d (main) · ge 0.1.36. Details: build_info.json
 
 # index.html.md
 
@@ -738,7 +738,10 @@ owner, or cannot be read.
 
 Prepare context from a GitHub URL or repo+number.
 
-Automatically detects whether it’s an issue, PR, or discussion.
+Automatically detects whether it’s an issue, PR, or discussion: a URL says so
+itself; for a *number* with `'owner/repo'` or an `/issues/` URL, GitHub is
+asked. An error
+other than “not found” (no access, rate limit, no network) is raised as it is.
 
 When `describe_media` is True (default) and the `anthropic` package
 is available, downloaded images are described via the Claude API so
@@ -894,8 +897,8 @@ left untouched.
 
 Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.
 
-An agent that needs a person’s decision asks it as a \*\*Discussion in an answerable
-category\*\* (`Q&A` by default), **one Discussion per question**, mentioning whoever
+An agent that needs a person’s decision asks it as a **Discussion in an answerable
+category** (`Q&A` by default), **one Discussion per question**, mentioning whoever
 should answer. The Q&A category gives each question a machine-readable lifecycle,
 which a single container thread with one comment per question would not:
 
@@ -2844,7 +2847,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 01:39 UTC** from commit 975de49 on branch main, for **ge 0.1.35** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:53 UTC** from commit e982e9d on branch main, for **ge 0.1.36** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2853,7 +2856,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 975de4975df8544c68e9be298dd2e2c52bcf6d4c |
+| Commit              | e982e9d6572092cead7b1b748fc3ac08e88c5d79 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2864,15 +2867,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ge                                                                     |
-| Run          | 51220115873                                                                   |
+| Run          | 51399047576                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 975de4975df8544c68e9be298dd2e2c52bcf6d4c (in the history of the built commit) |
+| Event commit | e982e9d6572092cead7b1b748fc3ac08e88c5d79 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2891,14 +2894,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.35, the same as the documented version.
+Latest release: 0.1.36, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout 975de4975df8544c68e9be298dd2e2c52bcf6d4c
-pip install "epythet==0.2.26"
+git checkout e982e9d6572092cead7b1b748fc3ac08e88c5d79
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

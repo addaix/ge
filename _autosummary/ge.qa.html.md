@@ -2,8 +2,8 @@
 
 Q&A via GitHub Discussions: ask a collaborator a question, then act on the answer.
 
-An agent that needs a person’s decision asks it as a \*\*Discussion in an answerable
-category\*\* (`Q&A` by default), **one Discussion per question**, mentioning whoever
+An agent that needs a person’s decision asks it as a **Discussion in an answerable
+category** (`Q&A` by default), **one Discussion per question**, mentioning whoever
 should answer. The Q&A category gives each question a machine-readable lifecycle,
 which a single container thread with one comment per question would not:
 

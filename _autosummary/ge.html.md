@@ -423,7 +423,10 @@ owner, or cannot be read.
 
 Prepare context from a GitHub URL or repo+number.
 
-Automatically detects whether it’s an issue, PR, or discussion.
+Automatically detects whether it’s an issue, PR, or discussion: a URL says so
+itself; for a *number* with `'owner/repo'` or an `/issues/` URL, GitHub is
+asked. An error
+other than “not found” (no access, rate limit, no network) is raised as it is.
 
 When `describe_media` is True (default) and the `anthropic` package
 is available, downloaded images are described via the Claude API so

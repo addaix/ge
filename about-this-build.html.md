@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 01:39 UTC** from commit 975de49 on branch main, for **ge 0.1.35** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:53 UTC** from commit e982e9d on branch main, for **ge 0.1.36** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 975de4975df8544c68e9be298dd2e2c52bcf6d4c |
+| Commit              | e982e9d6572092cead7b1b748fc3ac08e88c5d79 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ge                                                                     |
-| Run          | 51220115873                                                                   |
+| Run          | 51399047576                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 975de4975df8544c68e9be298dd2e2c52bcf6d4c (in the history of the built commit) |
+| Event commit | e982e9d6572092cead7b1b748fc3ac08e88c5d79 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.35, the same as the documented version.
+Latest release: 0.1.36, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout 975de4975df8544c68e9be298dd2e2c52bcf6d4c
-pip install "epythet==0.2.26"
+git checkout e982e9d6572092cead7b1b748fc3ac08e88c5d79
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
