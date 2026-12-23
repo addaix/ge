@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.1.37] - 2026-12-23
+
+- The triage backlog keeps any text; prepare recognises a discussion number ([#39](https://github.com/addaix/ge/pull/39))
+
 ## [0.1.36] - 2026-12-23
 
 - stricter media URL handling ([#37](https://github.com/addaix/ge/pull/37))
