@@ -13,7 +13,7 @@ NO_DISCUSSION = RuntimeError(
 @pytest.fixture
 def github(monkeypatch):
     """What GitHub answers (a value, or an error to raise), and what was asked."""
-    answers = {"issue": NOT_FOUND, "discussion": NO_DISCUSSION, "asked": []}
+    answers = {"issue": NOT_FOUND, "pr": NOT_FOUND, "discussion": NO_DISCUSSION, "asked": []}
 
     def ask(what):
         def fetch(repo, number):
@@ -26,7 +26,7 @@ def github(monkeypatch):
 
     monkeypatch.setattr(ge, "get_issue", ask("issue"))
     monkeypatch.setattr(ge, "get_discussion", ask("discussion"))
-    monkeypatch.setattr(ge, "get_pr", ask("issue"))
+    monkeypatch.setattr(ge, "get_pr", ask("pr"))
     for kind in ("issue", "pr", "discussion"):
         monkeypatch.setattr(
             ge, f"prepare_{kind}", lambda repo, number, *, _kind=kind, **kw: (_kind, repo, number)
@@ -53,9 +53,25 @@ def test_an_issue_converted_to_a_discussion_is_a_discussion(github):
     assert ge.prepare("o/r", 5)[0] == "discussion"
 
 
-@pytest.mark.parametrize("number", [None, 5, "5"])
+def test_a_pr_where_issues_are_disabled(github):
+    github["issue"] = RuntimeError("gh: Issues are disabled for this repo (HTTP 410)")
+    github["pr"] = {"title": "t"}
+    assert ge.prepare("o/r", 5)[0] == "pr"
+    assert "discussion" not in github["asked"]
+
+
+def test_an_issues_url_with_a_number_may_be_a_pr(github):
+    github["issue"] = {"title": "t", "pull_request": {"url": "u"}}
+    assert ge.prepare("https://github.com/o/r/issues/5", 5)[0] == "pr"
+    assert ge.prepare("https://github.com/o/r/issues/5")[0] == "issue"  # as before
+
+
 @pytest.mark.parametrize(
-    "path, kind", [("issues", "issue"), ("pull", "pr"), ("discussions", "discussion")]
+    "path, kind, number",
+    [
+        ("issues", "issue", None),
+        *[(p, k, n) for p, k in [("pull", "pr"), ("discussions", "discussion")] for n in (None, 5, "5")],
+    ],
 )
 def test_a_url_says_the_kind_so_github_is_not_asked(github, path, kind, number):
     assert ge.prepare(f"https://github.com/o/r/{path}/5", number)[0] == kind

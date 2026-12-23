@@ -731,6 +731,8 @@ class TriageBacklog(MutableMapping):
             for e in ordered
         ]
         block = json.dumps(payload, indent=2, default=str)
+        # Text that holds an HTML comment must not look like the block's own markers
+        block = block.replace("<!--", r"\u003c!--")
         issue = _get_issue_body(self.repo, self.tracking_issue)
         body = issue.get("body") or ""
         new_body = _splice_block(

@@ -352,7 +352,7 @@ class TestGithubMemory:
 
 @pytest.mark.parametrize(
     "rationale",
-    ["a dash \u2014 and an accent \u00e9", "two\nlines", r"C:\new \1 \g<0>", 'a "quote"'],
+    ["a dash \u2014 and an accent \u00e9", "two\nlines", r"C:\new \1 \g<0>", 'a "quote"', f"{TRIAGE_END} --> {TRIAGE_BEGIN}"],
 )
 def test_a_rationale_survives_a_second_write(tmp_path, rationale):
     b, g, p, state = _make_triage(tmp_path, "Intro\n")

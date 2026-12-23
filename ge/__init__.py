@@ -63,16 +63,20 @@ from ge.memory import (
 def _kind_in_url(url_or_spec, number):
     """The kind a full URL gives for *number*, or None.
 
+    An ``/issues/`` URL says nothing: GitHub accepts it for a PR or a discussion too.
+
     >>> _kind_in_url('https://github.com/owner/repo/discussions/5', 5)
     'discussion'
     >>> _kind_in_url('owner/repo', 5) is None
+    True
+    >>> _kind_in_url('https://github.com/owner/repo/issues/5', 5) is None
     True
     """
     try:
         *_, url_number, kind = parse_github_url(url_or_spec)
     except ValueError:
         return None
-    return kind if url_number == int(number) else None
+    return kind if url_number == int(number) and kind != "issue" else None
 
 
 def _kind_on_github(repo, number):
@@ -83,10 +87,17 @@ def _kind_on_github(repo, number):
     try:
         return "pr" if get_issue(repo, number).get("pull_request") else "issue"
     except RuntimeError as error:
-        # 410: deleted, or an issue converted to a discussion
+        # 410: deleted, converted to a discussion, or issues are disabled in the repo
         if not any(code in str(error) for code in ("HTTP 404", "HTTP 410")):
             raise
         not_found = error
+    if "HTTP 410" in str(not_found):
+        try:
+            get_pr(repo, number)
+            return "pr"
+        except RuntimeError as error:
+            if "HTTP 404" not in str(error):
+                raise
     try:
         if get_discussion(repo, number):
             return "discussion"
@@ -102,7 +113,8 @@ def prepare(
     """Prepare context from a GitHub URL or repo+number.
 
     Automatically detects whether it's an issue, PR, or discussion: a URL says so
-    itself (with or without *number*); for ``'owner/repo'`` GitHub is asked. An error
+    itself; for a *number* with ``'owner/repo'`` or an ``/issues/`` URL, GitHub is
+    asked. An error
     other than "not found" (no access, rate limit, no network) is raised as it is.
 
     When ``describe_media`` is True (default) and the ``anthropic`` package
