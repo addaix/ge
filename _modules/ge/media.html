@@ -182,534 +182,649 @@
 </span><span id="line-5"><span class="sd">Provides AI-powered image description and clipboard montage utilities.</span>
 </span><span id="line-6"><span class="sd">"""</span>
 </span><span id="line-7">
-</span><span id="line-8"><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
-</span><span id="line-9"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span id="line-10"><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
-</span><span id="line-11"><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
-</span><span id="line-12"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
-</span><span id="line-13"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span id="line-14">
-</span><span id="line-15"><span class="kn">from</span><span class="w"> </span><span class="nn">ge.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="line-16">    <span class="n">extract_media_urls</span><span class="p">,</span>
-</span><span id="line-17">    <span class="n">rewrite_media_refs</span><span class="p">,</span>
-</span><span id="line-18">    <span class="n">gh_auth_token</span><span class="p">,</span>
-</span><span id="line-19">    <span class="n">ensure_dir</span><span class="p">,</span>
-</span><span id="line-20">    <span class="n">check_ffmpeg</span><span class="p">,</span>
-</span><span id="line-21"><span class="p">)</span>
+</span><span id="line-8"><span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
+</span><span id="line-9"><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+</span><span id="line-10"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span id="line-11"><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+</span><span id="line-12"><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+</span><span id="line-13"><span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
+</span><span id="line-14"><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span id="line-15"><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+</span><span id="line-16"><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+</span><span id="line-17"><span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
+</span><span id="line-18"><span class="kn">from</span><span class="w"> </span><span class="nn">http.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPException</span>
+</span><span id="line-19"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span id="line-20"><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
+</span><span id="line-21"><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPRedirectHandler</span><span class="p">,</span> <span class="n">Request</span><span class="p">,</span> <span class="n">build_opener</span>
 </span><span id="line-22">
-</span><span id="line-23">
-</span><span id="line-24"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_media_type</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
-</span><span id="line-25"><span class="w">    </span><span class="sd">"""Detect media type from file magic bytes.</span>
-</span><span id="line-26">
-</span><span id="line-27"><span class="sd">    Returns (kind, extension) where kind is 'image' or 'video',</span>
-</span><span id="line-28"><span class="sd">    or (None, None) if unrecognized.</span>
-</span><span id="line-29">
-</span><span id="line-30"><span class="sd">    &gt;&gt;&gt; import tempfile, os</span>
-</span><span id="line-31"><span class="sd">    &gt;&gt;&gt; f = os.path.join(tempfile.mkdtemp(), 'test')</span>
-</span><span id="line-32"><span class="sd">    &gt;&gt;&gt; _ = open(f, 'wb').write(b'\\x89PNG\\r\\n\\x1a\\n' + b'\\x00' * 20)</span>
-</span><span id="line-33"><span class="sd">    &gt;&gt;&gt; _detect_media_type(f)</span>
-</span><span id="line-34"><span class="sd">    ('image', '.png')</span>
-</span><span id="line-35"><span class="sd">    """</span>
-</span><span id="line-36">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-37">        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span id="line-38">            <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>
-</span><span id="line-39">    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-</span><span id="line-40">        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-41">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-</span><span id="line-42">        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-43">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x89</span><span class="s2">PNG</span><span class="se">\r\n\x1a\n</span><span class="s2">"</span><span class="p">:</span>
-</span><span id="line-44">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".png"</span>
-</span><span id="line-45">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xff\xd8\xff</span><span class="s2">"</span><span class="p">:</span>
-</span><span id="line-46">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".jpg"</span>
-</span><span id="line-47">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"GIF8"</span><span class="p">:</span>
-</span><span id="line-48">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".gif"</span>
-</span><span id="line-49">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"RIFF"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">12</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"WEBP"</span><span class="p">:</span>
-</span><span id="line-50">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".webp"</span>
-</span><span id="line-51">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">8</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"ftyp"</span><span class="p">:</span>
-</span><span id="line-52">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".mp4"</span>
-</span><span id="line-53">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x1a\x45\xdf\xa3</span><span class="s2">"</span><span class="p">:</span>
-</span><span id="line-54">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".webm"</span>
-</span><span id="line-55">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"RIFF"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">12</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"AVI "</span><span class="p">:</span>
-</span><span id="line-56">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".avi"</span>
-</span><span id="line-57">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-58">
-</span><span id="line-59">
-</span><span id="line-60"><span class="k">def</span><span class="w"> </span><span class="nf">_sanitize_filename</span><span class="p">(</span><span class="n">url</span><span class="p">):</span>
-</span><span id="line-61"><span class="w">    </span><span class="sd">"""Derive a safe filename from a URL, preserving extension.</span>
-</span><span id="line-62">
-</span><span id="line-63"><span class="sd">    &gt;&gt;&gt; _sanitize_filename('https://github.com/user/repo/assets/123/screenshot.png')</span>
-</span><span id="line-64"><span class="sd">    'screenshot.png'</span>
-</span><span id="line-65"><span class="sd">    &gt;&gt;&gt; _sanitize_filename('https://example.com/img?v=2')</span>
-</span><span id="line-66"><span class="sd">    'img'</span>
-</span><span id="line-67"><span class="sd">    """</span>
-</span><span id="line-68">    <span class="c1"># Strip query params</span>
-</span><span id="line-69">    <span class="n">clean</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="line-70">    <span class="n">name</span> <span class="o">=</span> <span class="n">clean</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-</span><span id="line-71">    <span class="c1"># Remove unsafe chars</span>
-</span><span id="line-72">    <span class="n">name</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\w.\-]"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-</span><span id="line-73">    <span class="k">return</span> <span class="n">name</span> <span class="ow">or</span> <span class="s2">"unnamed"</span>
+</span><span id="line-23"><span class="kn">from</span><span class="w"> </span><span class="nn">ge.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="line-24">    <span class="n">extract_media_urls</span><span class="p">,</span>
+</span><span id="line-25">    <span class="n">rewrite_media_refs</span><span class="p">,</span>
+</span><span id="line-26">    <span class="n">gh_auth_token</span><span class="p">,</span>
+</span><span id="line-27">    <span class="n">ensure_dir</span><span class="p">,</span>
+</span><span id="line-28">    <span class="n">check_ffmpeg</span><span class="p">,</span>
+</span><span id="line-29"><span class="p">)</span>
+</span><span id="line-30">
+</span><span id="line-31"><span class="c1"># The hosts that serve GitHub's own media and accept the gh token.</span>
+</span><span id="line-32"><span class="n">GH_TOKEN_HOSTS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"github.com"</span><span class="p">,</span> <span class="s2">"raw.githubusercontent.com"</span><span class="p">})</span>
+</span><span id="line-33">
+</span><span id="line-34"><span class="n">_CHUNK_SIZE</span> <span class="o">=</span> <span class="mi">64</span> <span class="o">*</span> <span class="mi">1024</span>
+</span><span id="line-35">
+</span><span id="line-36"><span class="c1"># Well under the usual 255, which leaves room for a counter and an extension.</span>
+</span><span id="line-37"><span class="n">_MAX_NAME_BYTES</span> <span class="o">=</span> <span class="mi">150</span>
+</span><span id="line-38">
+</span><span id="line-39">
+</span><span id="line-40"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_media_type</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
+</span><span id="line-41"><span class="w">    </span><span class="sd">"""Detect media type from file magic bytes.</span>
+</span><span id="line-42">
+</span><span id="line-43"><span class="sd">    Returns (kind, extension) where kind is 'image' or 'video',</span>
+</span><span id="line-44"><span class="sd">    or (None, None) if unrecognized.</span>
+</span><span id="line-45">
+</span><span id="line-46"><span class="sd">    &gt;&gt;&gt; import tempfile, os</span>
+</span><span id="line-47"><span class="sd">    &gt;&gt;&gt; f = os.path.join(tempfile.mkdtemp(), 'test')</span>
+</span><span id="line-48"><span class="sd">    &gt;&gt;&gt; _ = open(f, 'wb').write(b'\\x89PNG\\r\\n\\x1a\\n' + b'\\x00' * 20)</span>
+</span><span id="line-49"><span class="sd">    &gt;&gt;&gt; _detect_media_type(f)</span>
+</span><span id="line-50"><span class="sd">    ('image', '.png')</span>
+</span><span id="line-51"><span class="sd">    """</span>
+</span><span id="line-52">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-53">        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="line-54">            <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>
+</span><span id="line-55">    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span id="line-56">        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+</span><span id="line-57">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+</span><span id="line-58">        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+</span><span id="line-59">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x89</span><span class="s2">PNG</span><span class="se">\r\n\x1a\n</span><span class="s2">"</span><span class="p">:</span>
+</span><span id="line-60">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".png"</span>
+</span><span id="line-61">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xff\xd8\xff</span><span class="s2">"</span><span class="p">:</span>
+</span><span id="line-62">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".jpg"</span>
+</span><span id="line-63">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"GIF8"</span><span class="p">:</span>
+</span><span id="line-64">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".gif"</span>
+</span><span id="line-65">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"RIFF"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">12</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"WEBP"</span><span class="p">:</span>
+</span><span id="line-66">        <span class="k">return</span> <span class="s2">"image"</span><span class="p">,</span> <span class="s2">".webp"</span>
+</span><span id="line-67">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">8</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"ftyp"</span><span class="p">:</span>
+</span><span id="line-68">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".mp4"</span>
+</span><span id="line-69">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x1a\x45\xdf\xa3</span><span class="s2">"</span><span class="p">:</span>
+</span><span id="line-70">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".webm"</span>
+</span><span id="line-71">    <span class="k">if</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"RIFF"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">12</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"AVI "</span><span class="p">:</span>
+</span><span id="line-72">        <span class="k">return</span> <span class="s2">"video"</span><span class="p">,</span> <span class="s2">".avi"</span>
+</span><span id="line-73">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
 </span><span id="line-74">
 </span><span id="line-75">
-</span><span id="line-76"><span class="k">def</span><span class="w"> </span><span class="nf">_download_file</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">dest_path</span><span class="p">):</span>
-</span><span id="line-77"><span class="w">    </span><span class="sd">"""Download a file, using gh auth token for GitHub URLs.</span>
+</span><span id="line-76"><span class="k">def</span><span class="w"> </span><span class="nf">_sanitize_filename</span><span class="p">(</span><span class="n">url</span><span class="p">):</span>
+</span><span id="line-77"><span class="w">    </span><span class="sd">"""Derive a safe filename from a URL, preserving extension.</span>
 </span><span id="line-78">
-</span><span id="line-79"><span class="sd">    Returns True on success, False on failure.</span>
-</span><span id="line-80"><span class="sd">    """</span>
-</span><span id="line-81">    <span class="n">headers</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-82">    <span class="k">if</span> <span class="s2">"github"</span> <span class="ow">in</span> <span class="n">url</span> <span class="ow">or</span> <span class="s2">"githubusercontent"</span> <span class="ow">in</span> <span class="n">url</span><span class="p">:</span>
-</span><span id="line-83">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-84">            <span class="n">token</span> <span class="o">=</span> <span class="n">gh_auth_token</span><span class="p">()</span>
-</span><span id="line-85">            <span class="n">headers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-H"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Authorization: token </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
-</span><span id="line-86">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="line-87">            <span class="k">pass</span>  <span class="c1"># Try without auth</span>
-</span><span id="line-88">
-</span><span id="line-89">    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"curl"</span><span class="p">,</span> <span class="s2">"-sL"</span><span class="p">,</span> <span class="s2">"-o"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest_path</span><span class="p">),</span> <span class="s2">"--max-time"</span><span class="p">,</span> <span class="s2">"30"</span><span class="p">]</span> <span class="o">+</span> <span class="n">headers</span> <span class="o">+</span> <span class="p">[</span><span class="n">url</span><span class="p">]</span>
-</span><span id="line-90">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-91">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-92">        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="line-93">
-</span><span id="line-94">    <span class="c1"># Verify we got something real (not an HTML error page for small files)</span>
-</span><span id="line-95">    <span class="k">if</span> <span class="n">dest_path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-96">        <span class="n">dest_path</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-97">        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="line-98">    <span class="k">return</span> <span class="kc">True</span>
-</span><span id="line-99">
-</span><span id="line-100">
+</span><span id="line-79"><span class="sd">    &gt;&gt;&gt; _sanitize_filename('https://github.com/user/repo/assets/123/screenshot.png')</span>
+</span><span id="line-80"><span class="sd">    'screenshot.png'</span>
+</span><span id="line-81"><span class="sd">    &gt;&gt;&gt; _sanitize_filename('https://example.com/img?v=2')</span>
+</span><span id="line-82"><span class="sd">    'img'</span>
+</span><span id="line-83"><span class="sd">    """</span>
+</span><span id="line-84">    <span class="c1"># Strip query params</span>
+</span><span id="line-85">    <span class="n">clean</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-86">    <span class="n">name</span> <span class="o">=</span> <span class="n">clean</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span id="line-87">    <span class="c1"># Remove unsafe chars</span>
+</span><span id="line-88">    <span class="n">name</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\w.\-]"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span id="line-89">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span> <span class="o">&gt;</span> <span class="n">_MAX_NAME_BYTES</span><span class="p">:</span>
+</span><span id="line-90">        <span class="n">head</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">encode</span><span class="p">()[:</span><span class="n">_MAX_NAME_BYTES</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">)</span>
+</span><span id="line-91">        <span class="n">name</span> <span class="o">=</span> <span class="n">head</span> <span class="o">+</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span>
+</span><span id="line-92">    <span class="c1"># "." and ".." name directories, not files</span>
+</span><span id="line-93">    <span class="k">return</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"unnamed"</span>
+</span><span id="line-94">
+</span><span id="line-95">
+</span><span id="line-96"><span class="k">def</span><span class="w"> </span><span class="nf">_optional_gh_token</span><span class="p">():</span>
+</span><span id="line-97"><span class="w">    </span><span class="sd">"""The gh token, or None when gh has none to give (public media still load)."""</span>
+</span><span id="line-98">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-99">        <span class="k">return</span> <span class="n">gh_auth_token</span><span class="p">()</span>
+</span><span id="line-100">    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">):</span>
+</span><span id="line-101">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-102">
+</span><span id="line-103">
+</span><span id="line-104"><span class="k">def</span><span class="w"> </span><span class="nf">_media_request</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">token_hosts</span><span class="o">=</span><span class="n">GH_TOKEN_HOSTS</span><span class="p">):</span>
+</span><span id="line-105"><span class="w">    </span><span class="sd">"""Build the request for one media URL: http(s) only.</span>
+</span><span id="line-106">
+</span><span id="line-107"><span class="sd">    The gh token is attached only to an https URL whose host is exactly one of</span>
+</span><span id="line-108"><span class="sd">    *token_hosts* (so no port and no userinfo). ``request.token_hosts`` says</span>
+</span><span id="line-109"><span class="sd">    where a redirect of this request may still use it: the same host, or nowhere.</span>
+</span><span id="line-110">
+</span><span id="line-111"><span class="sd">    &gt;&gt;&gt; _media_request('file:///etc/hosts')</span>
+</span><span id="line-112"><span class="sd">    Traceback (most recent call last):</span>
+</span><span id="line-113"><span class="sd">        ...</span>
+</span><span id="line-114"><span class="sd">    ValueError: Not an http(s) URL</span>
+</span><span id="line-115"><span class="sd">    &gt;&gt;&gt; _media_request('https://example.com/a.png').token_hosts</span>
+</span><span id="line-116"><span class="sd">    frozenset()</span>
+</span><span id="line-117"><span class="sd">    """</span>
+</span><span id="line-118">    <span class="n">request</span> <span class="o">=</span> <span class="n">Request</span><span class="p">(</span><span class="n">quote</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="n">string</span><span class="o">.</span><span class="n">punctuation</span><span class="p">),</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"User-Agent"</span><span class="p">:</span> <span class="s2">"ge"</span><span class="p">})</span>
+</span><span id="line-119">    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">):</span>
+</span><span id="line-120">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Not an http(s) URL"</span><span class="p">)</span>
+</span><span id="line-121">    <span class="c1"># request.host is what the connection is opened to, so there is no second</span>
+</span><span id="line-122">    <span class="c1"># reading of the URL that could disagree with this check.</span>
+</span><span id="line-123">    <span class="n">host</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">host</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-124">    <span class="n">request</span><span class="o">.</span><span class="n">token_hosts</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
+</span><span id="line-125">    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"https"</span> <span class="ow">and</span> <span class="n">host</span> <span class="ow">in</span> <span class="n">token_hosts</span><span class="p">:</span>
+</span><span id="line-126">        <span class="n">token</span> <span class="o">=</span> <span class="n">_optional_gh_token</span><span class="p">()</span>
+</span><span id="line-127">        <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
+</span><span id="line-128">            <span class="c1"># "unredirected": urllib never copies this header to another request</span>
+</span><span id="line-129">            <span class="n">request</span><span class="o">.</span><span class="n">add_unredirected_header</span><span class="p">(</span><span class="s2">"Authorization"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"token </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-130">            <span class="n">request</span><span class="o">.</span><span class="n">token_hosts</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="n">host</span><span class="p">})</span>
+</span><span id="line-131">    <span class="k">return</span> <span class="n">request</span>
+</span><span id="line-132">
+</span><span id="line-133">
+</span><span id="line-134"><span class="k">class</span><span class="w"> </span><span class="nc">_MediaRedirectHandler</span><span class="p">(</span><span class="n">HTTPRedirectHandler</span><span class="p">):</span>
+</span><span id="line-135"><span class="w">    </span><span class="sd">"""Follow redirects, building each new request with :func:`_media_request`."""</span>
+</span><span id="line-136">
+</span><span id="line-137">    <span class="n">http_error_308</span> <span class="o">=</span> <span class="n">HTTPRedirectHandler</span><span class="o">.</span><span class="n">http_error_302</span>  <span class="c1"># Python 3.10 has none</span>
+</span><span id="line-138">
+</span><span id="line-139">    <span class="k">def</span><span class="w"> </span><span class="nf">redirect_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">fp</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">msg</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">newurl</span><span class="p">):</span>
+</span><span id="line-140">        <span class="n">fp</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>  <span class="c1"># urllib would read the whole body of the redirect first</span>
+</span><span id="line-141">        <span class="k">return</span> <span class="n">_media_request</span><span class="p">(</span><span class="n">newurl</span><span class="p">,</span> <span class="n">token_hosts</span><span class="o">=</span><span class="n">req</span><span class="o">.</span><span class="n">token_hosts</span><span class="p">)</span>
+</span><span id="line-142">
+</span><span id="line-143">
+</span><span id="line-144"><span class="k">def</span><span class="w"> </span><span class="nf">_fetch</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">partial</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_seconds</span><span class="p">):</span>
+</span><span id="line-145"><span class="w">    </span><span class="sd">"""Download *url* to the new file *partial*; True when it is complete."""</span>
+</span><span id="line-146">    <span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="n">max_seconds</span>
+</span><span id="line-147">
+</span><span id="line-148">    <span class="k">def</span><span class="w"> </span><span class="nf">check_time</span><span class="p">():</span>
+</span><span id="line-149">        <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">deadline</span><span class="p">:</span>
+</span><span id="line-150">            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="s2">"Download took too long"</span><span class="p">)</span>
+</span><span id="line-151">
+</span><span id="line-152">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-153">        <span class="n">request</span> <span class="o">=</span> <span class="n">_media_request</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+</span><span id="line-154">        <span class="n">check_time</span><span class="p">()</span>  <span class="c1"># gh may have been slow to give the token</span>
+</span><span id="line-155">        <span class="n">opener</span> <span class="o">=</span> <span class="n">build_opener</span><span class="p">(</span><span class="n">_MediaRedirectHandler</span><span class="p">)</span>
+</span><span id="line-156">        <span class="k">with</span> <span class="n">opener</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">max_seconds</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
+</span><span id="line-157">            <span class="n">check_time</span><span class="p">()</span>
+</span><span id="line-158">            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="s2">"xb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="line-159">                <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">response</span><span class="o">.</span><span class="n">read1</span><span class="p">(</span><span class="n">_CHUNK_SIZE</span><span class="p">):</span>
+</span><span id="line-160">                    <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span id="line-161">                    <span class="n">check_time</span><span class="p">()</span>
+</span><span id="line-162">            <span class="n">check_time</span><span class="p">()</span>
+</span><span id="line-163">            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>  <span class="c1"># bytes announced but not received</span>
+</span><span id="line-164">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Incomplete download"</span><span class="p">)</span>
+</span><span id="line-165">        <span class="k">if</span> <span class="n">partial</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-166">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Empty download"</span><span class="p">)</span>
+</span><span id="line-167">        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="line-168">    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">):</span>
+</span><span id="line-169">        <span class="n">_discard</span><span class="p">(</span><span class="n">partial</span><span class="p">)</span>
+</span><span id="line-170">        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-171">
+</span><span id="line-172">
+</span><span id="line-173"><span class="k">def</span><span class="w"> </span><span class="nf">_discard</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="line-174"><span class="w">    </span><span class="sd">"""Remove a file if possible (Windows refuses while it is open)."""</span>
+</span><span id="line-175">    <span class="k">with</span> <span class="n">contextlib</span><span class="o">.</span><span class="n">suppress</span><span class="p">(</span><span class="ne">OSError</span><span class="p">):</span>
+</span><span id="line-176">        <span class="n">path</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+</span><span id="line-177">
+</span><span id="line-178">
+</span><span id="line-179"><span class="k">def</span><span class="w"> </span><span class="nf">_download_file</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">dest_path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="mi">30</span><span class="p">):</span>
+</span><span id="line-180"><span class="w">    </span><span class="sd">"""Download an http(s) URL to *dest_path*, authenticated on GitHub's own hosts.</span>
+</span><span id="line-181">
+</span><span id="line-182"><span class="sd">    Returns True on success. Returns False on failure, which leaves *dest_path* as</span>
+</span><span id="line-183"><span class="sd">    it was. HTTP proxies are taken from the environment; SOCKS is not supported.</span>
+</span><span id="line-184"><span class="sd">    """</span>
+</span><span id="line-185">    <span class="n">dest_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">dest_path</span><span class="p">)</span>
+</span><span id="line-186">    <span class="n">partial</span> <span class="o">=</span> <span class="n">dest_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="si">}</span><span class="s2">.part"</span>
+</span><span id="line-187">    <span class="n">outcome</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-188">
+</span><span id="line-189">    <span class="k">def</span><span class="w"> </span><span class="nf">work</span><span class="p">():</span>
+</span><span id="line-190">        <span class="n">outcome</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_fetch</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">partial</span><span class="p">,</span> <span class="n">max_seconds</span><span class="o">=</span><span class="n">max_seconds</span><span class="p">))</span>
+</span><span id="line-191">
+</span><span id="line-192">    <span class="c1"># Socket timeouts bound one read, not a name lookup, a connection to many</span>
+</span><span id="line-193">    <span class="c1"># addresses or slow headers, so the whole download gets a thread to wait for.</span>
+</span><span id="line-194">    <span class="c1"># An abandoned thread may outlive this call, but only this call, never the</span>
+</span><span id="line-195">    <span class="c1"># thread, puts a file at dest_path.</span>
+</span><span id="line-196">    <span class="n">worker</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">work</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-197">    <span class="n">worker</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+</span><span id="line-198">    <span class="n">worker</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">max_seconds</span><span class="p">)</span>
+</span><span id="line-199">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-200">        <span class="k">if</span> <span class="n">outcome</span> <span class="o">!=</span> <span class="p">[</span><span class="kc">True</span><span class="p">]:</span>
+</span><span id="line-201">            <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-202">        <span class="n">partial</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">dest_path</span><span class="p">)</span>
+</span><span id="line-203">        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="line-204">    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span id="line-205">        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="line-206">    <span class="k">finally</span><span class="p">:</span>
+</span><span id="line-207">        <span class="n">_discard</span><span class="p">(</span><span class="n">partial</span><span class="p">)</span>
+</span><span id="line-208">
+</span><span id="line-209">
+</span><span id="line-210"><span class="k">def</span><span class="w"> </span><span class="nf">_unique_name</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">used_names</span><span class="p">):</span>
+</span><span id="line-211"><span class="w">    </span><span class="sd">"""Add a counter to *name* if it is in *used_names*, and record the result.</span>
+</span><span id="line-212">
+</span><span id="line-213"><span class="sd">    &gt;&gt;&gt; used = {'a.png'}</span>
+</span><span id="line-214"><span class="sd">    &gt;&gt;&gt; _unique_name('a.png', used), _unique_name('a.png', used)</span>
+</span><span id="line-215"><span class="sd">    ('a_1.png', 'a_2.png')</span>
+</span><span id="line-216"><span class="sd">    """</span>
+</span><span id="line-217">    <span class="n">base</span><span class="p">,</span> <span class="n">counter</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="mi">1</span>
+</span><span id="line-218">    <span class="k">while</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">used_names</span><span class="p">:</span>
+</span><span id="line-219">        <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">counter</span><span class="si">}{</span><span class="n">base</span><span class="o">.</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-220">        <span class="n">counter</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-221">    <span class="n">used_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-222">    <span class="k">return</span> <span class="n">name</span>
+</span><span id="line-223">
+</span><span id="line-224">
 <div class="viewcode-block" id="download_media">
 <a class="viewcode-back" href="../../_autosummary/ge.media.html#ge.download_media">[docs]</a>
-</span><span id="line-101"><span class="k">def</span><span class="w"> </span><span class="nf">download_media</span><span class="p">(</span>
-</span><span id="line-102">    <span class="n">markdown</span><span class="p">,</span>
-</span><span id="line-103">    <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-104">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-105">    <span class="n">download_images</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-106">    <span class="n">download_videos</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-107"><span class="p">):</span>
-</span><span id="line-108"><span class="w">    </span><span class="sd">"""Download all media referenced in markdown to a local directory.</span>
-</span><span id="line-109">
-</span><span id="line-110"><span class="sd">    Returns a dict with:</span>
-</span><span id="line-111"><span class="sd">      - url_map: {original_url: local_path} for successful downloads</span>
-</span><span id="line-112"><span class="sd">      - manifest: list of dicts with url, local_path, kind, alt, status</span>
-</span><span id="line-113"><span class="sd">      - rewritten_markdown: markdown with URLs replaced by local paths</span>
-</span><span id="line-114">
-</span><span id="line-115"><span class="sd">    &gt;&gt;&gt; # result = download_media('![img](https://example.com/a.png)', '/tmp/media')</span>
-</span><span id="line-116"><span class="sd">    """</span>
-</span><span id="line-117">    <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-118">        <span class="n">output_dir</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".cache"</span> <span class="o">/</span> <span class="s2">"ge"</span> <span class="o">/</span> <span class="s2">"media"</span><span class="p">)</span>
-</span><span id="line-119">    <span class="n">media</span> <span class="o">=</span> <span class="n">extract_media_urls</span><span class="p">(</span><span class="n">markdown</span><span class="p">)</span>
-</span><span id="line-120">    <span class="n">out</span> <span class="o">=</span> <span class="n">ensure_dir</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
-</span><span id="line-121">
-</span><span id="line-122">    <span class="n">url_map</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-123">    <span class="n">manifest</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-124">
-</span><span id="line-125">    <span class="c1"># Deduplicate filenames</span>
-</span><span id="line-126">    <span class="n">used_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span id="line-127">
-</span><span id="line-128">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">media</span><span class="p">:</span>
-</span><span id="line-129">        <span class="n">kind</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span>
-</span><span id="line-130">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"image"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">download_images</span><span class="p">:</span>
-</span><span id="line-131">            <span class="k">continue</span>
-</span><span id="line-132">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"video"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">download_videos</span><span class="p">:</span>
-</span><span id="line-133">            <span class="k">continue</span>
-</span><span id="line-134">
-</span><span id="line-135">        <span class="n">url</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"url"</span><span class="p">]</span>
-</span><span id="line-136">        <span class="n">name</span> <span class="o">=</span> <span class="n">_sanitize_filename</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
-</span><span id="line-137">
-</span><span id="line-138">        <span class="c1"># Ensure unique filename</span>
-</span><span id="line-139">        <span class="n">base_name</span> <span class="o">=</span> <span class="n">name</span>
-</span><span id="line-140">        <span class="n">counter</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span id="line-141">        <span class="k">while</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">used_names</span><span class="p">:</span>
-</span><span id="line-142">            <span class="n">stem</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span>
-</span><span id="line-143">            <span class="n">suffix</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span>
-</span><span id="line-144">            <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">counter</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-145">            <span class="n">counter</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-146">        <span class="n">used_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-147">
-</span><span id="line-148">        <span class="n">dest</span> <span class="o">=</span> <span class="n">out</span> <span class="o">/</span> <span class="n">name</span>
-</span><span id="line-149">        <span class="n">ok</span> <span class="o">=</span> <span class="n">_download_file</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">dest</span><span class="p">)</span>
-</span><span id="line-150">
-</span><span id="line-151">        <span class="c1"># Detect actual content type and add extension if missing</span>
-</span><span id="line-152">        <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
-</span><span id="line-153">            <span class="n">detected_kind</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">_detect_media_type</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
-</span><span id="line-154">            <span class="k">if</span> <span class="n">detected_kind</span><span class="p">:</span>
-</span><span id="line-155">                <span class="n">kind</span> <span class="o">=</span> <span class="n">detected_kind</span>
-</span><span id="line-156">            <span class="k">if</span> <span class="n">ext</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dest</span><span class="o">.</span><span class="n">suffix</span><span class="p">:</span>
-</span><span id="line-157">                <span class="n">new_dest</span> <span class="o">=</span> <span class="n">dest</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">dest</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="n">ext</span><span class="p">)</span>
-</span><span id="line-158">                <span class="n">dest</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">new_dest</span><span class="p">)</span>
-</span><span id="line-159">                <span class="n">dest</span> <span class="o">=</span> <span class="n">new_dest</span>
-</span><span id="line-160">
-</span><span id="line-161">        <span class="n">entry</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-162">            <span class="s2">"url"</span><span class="p">:</span> <span class="n">url</span><span class="p">,</span>
-</span><span id="line-163">            <span class="s2">"local_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-164">            <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
-</span><span id="line-165">            <span class="s2">"alt"</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s2">"alt"</span><span class="p">],</span>
-</span><span id="line-166">            <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">"failed"</span><span class="p">,</span>
-</span><span id="line-167">        <span class="p">}</span>
-</span><span id="line-168">        <span class="n">manifest</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
-</span><span id="line-169">        <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
-</span><span id="line-170">            <span class="n">url_map</span><span class="p">[</span><span class="n">url</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
-</span><span id="line-171">
-</span><span id="line-172">    <span class="n">rewritten</span> <span class="o">=</span> <span class="n">rewrite_media_refs</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">url_map</span><span class="p">)</span>
-</span><span id="line-173">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-174">        <span class="s2">"url_map"</span><span class="p">:</span> <span class="n">url_map</span><span class="p">,</span>
-</span><span id="line-175">        <span class="s2">"manifest"</span><span class="p">:</span> <span class="n">manifest</span><span class="p">,</span>
-</span><span id="line-176">        <span class="s2">"rewritten_markdown"</span><span class="p">:</span> <span class="n">rewritten</span><span class="p">,</span>
-</span><span id="line-177">    <span class="p">}</span></div>
+</span><span id="line-225"><span class="k">def</span><span class="w"> </span><span class="nf">download_media</span><span class="p">(</span>
+</span><span id="line-226">    <span class="n">markdown</span><span class="p">,</span>
+</span><span id="line-227">    <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-228">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-229">    <span class="n">download_images</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-230">    <span class="n">download_videos</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-231"><span class="p">):</span>
+</span><span id="line-232"><span class="w">    </span><span class="sd">"""Download all media referenced in markdown to a local directory.</span>
+</span><span id="line-233">
+</span><span id="line-234"><span class="sd">    Returns a dict with:</span>
+</span><span id="line-235"><span class="sd">      - url_map: {original_url: local_path} for successful downloads</span>
+</span><span id="line-236"><span class="sd">      - manifest: list of dicts with url, local_path, kind, alt, status</span>
+</span><span id="line-237"><span class="sd">      - rewritten_markdown: markdown with URLs replaced by local paths</span>
+</span><span id="line-238">
+</span><span id="line-239"><span class="sd">    &gt;&gt;&gt; # result = download_media('![img](https://example.com/a.png)', '/tmp/media')</span>
+</span><span id="line-240"><span class="sd">    """</span>
+</span><span id="line-241">    <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-242">        <span class="n">output_dir</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".cache"</span> <span class="o">/</span> <span class="s2">"ge"</span> <span class="o">/</span> <span class="s2">"media"</span><span class="p">)</span>
+</span><span id="line-243">    <span class="n">media</span> <span class="o">=</span> <span class="n">extract_media_urls</span><span class="p">(</span><span class="n">markdown</span><span class="p">)</span>
+</span><span id="line-244">    <span class="n">out</span> <span class="o">=</span> <span class="n">ensure_dir</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+</span><span id="line-245">
+</span><span id="line-246">    <span class="n">url_map</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-247">    <span class="n">manifest</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-248">
+</span><span id="line-249">    <span class="c1"># Deduplicate filenames</span>
+</span><span id="line-250">    <span class="n">used_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span id="line-251">
+</span><span id="line-252">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">media</span><span class="p">:</span>
+</span><span id="line-253">        <span class="n">kind</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span>
+</span><span id="line-254">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"image"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">download_images</span><span class="p">:</span>
+</span><span id="line-255">            <span class="k">continue</span>
+</span><span id="line-256">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"video"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">download_videos</span><span class="p">:</span>
+</span><span id="line-257">            <span class="k">continue</span>
+</span><span id="line-258">
+</span><span id="line-259">        <span class="n">url</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"url"</span><span class="p">]</span>
+</span><span id="line-260">        <span class="n">dest</span> <span class="o">=</span> <span class="n">out</span> <span class="o">/</span> <span class="n">_unique_name</span><span class="p">(</span><span class="n">_sanitize_filename</span><span class="p">(</span><span class="n">url</span><span class="p">),</span> <span class="n">used_names</span><span class="p">)</span>
+</span><span id="line-261">        <span class="n">ok</span> <span class="o">=</span> <span class="n">_download_file</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">dest</span><span class="p">)</span>
+</span><span id="line-262">
+</span><span id="line-263">        <span class="c1"># Detect actual content type and add extension if missing</span>
+</span><span id="line-264">        <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+</span><span id="line-265">            <span class="n">detected_kind</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">_detect_media_type</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
+</span><span id="line-266">            <span class="k">if</span> <span class="n">detected_kind</span><span class="p">:</span>
+</span><span id="line-267">                <span class="n">kind</span> <span class="o">=</span> <span class="n">detected_kind</span>
+</span><span id="line-268">            <span class="k">if</span> <span class="n">ext</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dest</span><span class="o">.</span><span class="n">suffix</span><span class="p">:</span>
+</span><span id="line-269">                <span class="n">new_dest</span> <span class="o">=</span> <span class="n">out</span> <span class="o">/</span> <span class="n">_unique_name</span><span class="p">(</span><span class="n">dest</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="n">ext</span><span class="p">,</span> <span class="n">used_names</span><span class="p">)</span>
+</span><span id="line-270">                <span class="k">try</span><span class="p">:</span>
+</span><span id="line-271">                    <span class="n">dest</span> <span class="o">=</span> <span class="n">dest</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">new_dest</span><span class="p">)</span>
+</span><span id="line-272">                <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>  <span class="c1"># a directory has that name</span>
+</span><span id="line-273">                    <span class="n">_discard</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
+</span><span id="line-274">                    <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-275">
+</span><span id="line-276">        <span class="n">entry</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-277">            <span class="s2">"url"</span><span class="p">:</span> <span class="n">url</span><span class="p">,</span>
+</span><span id="line-278">            <span class="s2">"local_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-279">            <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
+</span><span id="line-280">            <span class="s2">"alt"</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s2">"alt"</span><span class="p">],</span>
+</span><span id="line-281">            <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">"failed"</span><span class="p">,</span>
+</span><span id="line-282">        <span class="p">}</span>
+</span><span id="line-283">        <span class="n">manifest</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+</span><span id="line-284">        <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+</span><span id="line-285">            <span class="n">url_map</span><span class="p">[</span><span class="n">url</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span>
+</span><span id="line-286">
+</span><span id="line-287">    <span class="n">rewritten</span> <span class="o">=</span> <span class="n">rewrite_media_refs</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">url_map</span><span class="p">)</span>
+</span><span id="line-288">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-289">        <span class="s2">"url_map"</span><span class="p">:</span> <span class="n">url_map</span><span class="p">,</span>
+</span><span id="line-290">        <span class="s2">"manifest"</span><span class="p">:</span> <span class="n">manifest</span><span class="p">,</span>
+</span><span id="line-291">        <span class="s2">"rewritten_markdown"</span><span class="p">:</span> <span class="n">rewritten</span><span class="p">,</span>
+</span><span id="line-292">    <span class="p">}</span></div>
 
-</span><span id="line-178">
-</span><span id="line-179">
+</span><span id="line-293">
+</span><span id="line-294">
 <div class="viewcode-block" id="extract_video_frames">
 <a class="viewcode-back" href="../../_autosummary/ge.media.html#ge.extract_video_frames">[docs]</a>
-</span><span id="line-180"><span class="k">def</span><span class="w"> </span><span class="nf">extract_video_frames</span><span class="p">(</span>
-</span><span id="line-181">    <span class="n">video_path</span><span class="p">,</span>
-</span><span id="line-182">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-183">    <span class="n">n_frames</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
-</span><span id="line-184">    <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-185">    <span class="n">mode</span><span class="o">=</span><span class="s2">"scene"</span><span class="p">,</span>
-</span><span id="line-186">    <span class="n">scene_threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
-</span><span id="line-187"><span class="p">):</span>
-</span><span id="line-188"><span class="w">    </span><span class="sd">"""Extract representative frames from a video file using ffmpeg.</span>
-</span><span id="line-189">
-</span><span id="line-190"><span class="sd">    Two modes are available:</span>
-</span><span id="line-191">
-</span><span id="line-192"><span class="sd">    - ``mode='scene'`` (default): Uses ffmpeg's scene change detection filter</span>
-</span><span id="line-193"><span class="sd">      to extract frames where visual content actually changes. Better for bug</span>
-</span><span id="line-194"><span class="sd">      reproduction videos where you want one frame per distinct UI state.</span>
-</span><span id="line-195"><span class="sd">      ``scene_threshold`` controls sensitivity (0.0–1.0, lower = more frames).</span>
-</span><span id="line-196"><span class="sd">      Falls back to 'uniform' if scene detection yields no frames.</span>
-</span><span id="line-197">
-</span><span id="line-198"><span class="sd">    - ``mode='uniform'``: Extracts ``n_frames`` evenly-spaced frames.</span>
-</span><span id="line-199">
-</span><span id="line-200"><span class="sd">    Returns list of paths to extracted frame images (JPEG).</span>
-</span><span id="line-201">
-</span><span id="line-202"><span class="sd">    &gt;&gt;&gt; # frames = extract_video_frames('demo.mp4')</span>
-</span><span id="line-203"><span class="sd">    &gt;&gt;&gt; # frames = extract_video_frames('demo.mp4', mode='uniform', n_frames=5)</span>
-</span><span id="line-204"><span class="sd">    """</span>
-</span><span id="line-205">    <span class="n">check_ffmpeg</span><span class="p">()</span>
-</span><span id="line-206">    <span class="n">video_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>
-</span><span id="line-207">    <span class="k">if</span> <span class="ow">not</span> <span class="n">video_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-208">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Video not found: </span><span class="si">{</span><span class="n">video_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-209">
-</span><span id="line-210">    <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-211">        <span class="n">output_dir</span> <span class="o">=</span> <span class="n">video_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">video_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_frames"</span>
-</span><span id="line-212">    <span class="n">out</span> <span class="o">=</span> <span class="n">ensure_dir</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
-</span><span id="line-213">
-</span><span id="line-214">    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"scene"</span><span class="p">:</span>
-</span><span id="line-215">        <span class="n">frames</span> <span class="o">=</span> <span class="n">_extract_scene_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">scene_threshold</span><span class="p">)</span>
-</span><span id="line-216">        <span class="k">if</span> <span class="n">frames</span><span class="p">:</span>
-</span><span id="line-217">            <span class="k">return</span> <span class="n">frames</span>
-</span><span id="line-218">        <span class="c1"># Fall back to uniform if scene detection found nothing</span>
-</span><span id="line-219">
-</span><span id="line-220">    <span class="k">return</span> <span class="n">_extract_uniform_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">n_frames</span><span class="p">)</span></div>
+</span><span id="line-295"><span class="k">def</span><span class="w"> </span><span class="nf">extract_video_frames</span><span class="p">(</span>
+</span><span id="line-296">    <span class="n">video_path</span><span class="p">,</span>
+</span><span id="line-297">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-298">    <span class="n">n_frames</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+</span><span id="line-299">    <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-300">    <span class="n">mode</span><span class="o">=</span><span class="s2">"scene"</span><span class="p">,</span>
+</span><span id="line-301">    <span class="n">scene_threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+</span><span id="line-302"><span class="p">):</span>
+</span><span id="line-303"><span class="w">    </span><span class="sd">"""Extract representative frames from a video file using ffmpeg.</span>
+</span><span id="line-304">
+</span><span id="line-305"><span class="sd">    Two modes are available:</span>
+</span><span id="line-306">
+</span><span id="line-307"><span class="sd">    - ``mode='scene'`` (default): Uses ffmpeg's scene change detection filter</span>
+</span><span id="line-308"><span class="sd">      to extract frames where visual content actually changes. Better for bug</span>
+</span><span id="line-309"><span class="sd">      reproduction videos where you want one frame per distinct UI state.</span>
+</span><span id="line-310"><span class="sd">      ``scene_threshold`` controls sensitivity (0.0–1.0, lower = more frames).</span>
+</span><span id="line-311"><span class="sd">      Falls back to 'uniform' if scene detection yields no frames.</span>
+</span><span id="line-312">
+</span><span id="line-313"><span class="sd">    - ``mode='uniform'``: Extracts ``n_frames`` evenly-spaced frames.</span>
+</span><span id="line-314">
+</span><span id="line-315"><span class="sd">    Returns list of paths to extracted frame images (JPEG).</span>
+</span><span id="line-316">
+</span><span id="line-317"><span class="sd">    &gt;&gt;&gt; # frames = extract_video_frames('demo.mp4')</span>
+</span><span id="line-318"><span class="sd">    &gt;&gt;&gt; # frames = extract_video_frames('demo.mp4', mode='uniform', n_frames=5)</span>
+</span><span id="line-319"><span class="sd">    """</span>
+</span><span id="line-320">    <span class="n">check_ffmpeg</span><span class="p">()</span>
+</span><span id="line-321">    <span class="n">video_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>
+</span><span id="line-322">    <span class="k">if</span> <span class="ow">not</span> <span class="n">video_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-323">        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Video not found: </span><span class="si">{</span><span class="n">video_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-324">
+</span><span id="line-325">    <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-326">        <span class="n">output_dir</span> <span class="o">=</span> <span class="n">video_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">video_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_frames"</span>
+</span><span id="line-327">    <span class="n">out</span> <span class="o">=</span> <span class="n">ensure_dir</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+</span><span id="line-328">
+</span><span id="line-329">    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"scene"</span><span class="p">:</span>
+</span><span id="line-330">        <span class="n">frames</span> <span class="o">=</span> <span class="n">_extract_scene_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">scene_threshold</span><span class="p">)</span>
+</span><span id="line-331">        <span class="k">if</span> <span class="n">frames</span><span class="p">:</span>
+</span><span id="line-332">            <span class="k">return</span> <span class="n">frames</span>
+</span><span id="line-333">        <span class="c1"># Fall back to uniform if scene detection found nothing</span>
+</span><span id="line-334">
+</span><span id="line-335">    <span class="k">return</span> <span class="n">_extract_uniform_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">n_frames</span><span class="p">)</span></div>
 
-</span><span id="line-221">
-</span><span id="line-222">
-</span><span id="line-223"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_scene_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">):</span>
-</span><span id="line-224"><span class="w">    </span><span class="sd">"""Extract frames at scene changes using ffmpeg's scene filter.</span>
-</span><span id="line-225">
-</span><span id="line-226"><span class="sd">    Uses ``-vf "select=gt(scene\\,THRESHOLD)"`` to pick frames where the</span>
-</span><span id="line-227"><span class="sd">    visual content changes significantly. This is zero extra dependency</span>
-</span><span id="line-228"><span class="sd">    beyond ffmpeg itself.</span>
-</span><span id="line-229"><span class="sd">    """</span>
-</span><span id="line-230">    <span class="n">pattern</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"scene_</span><span class="si">%03d</span><span class="s2">.jpg"</span><span class="p">)</span>
-</span><span id="line-231">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-</span><span id="line-232">        <span class="p">[</span>
-</span><span id="line-233">            <span class="s2">"ffmpeg"</span><span class="p">,</span>
-</span><span id="line-234">            <span class="s2">"-y"</span><span class="p">,</span>
-</span><span id="line-235">            <span class="s2">"-i"</span><span class="p">,</span>
-</span><span id="line-236">            <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
-</span><span id="line-237">            <span class="s2">"-vf"</span><span class="p">,</span>
-</span><span id="line-238">            <span class="sa">f</span><span class="s2">"select=gt(scene</span><span class="se">\\</span><span class="s2">,</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-</span><span id="line-239">            <span class="s2">"-vsync"</span><span class="p">,</span>
-</span><span id="line-240">            <span class="s2">"vfr"</span><span class="p">,</span>
-</span><span id="line-241">            <span class="s2">"-q:v"</span><span class="p">,</span>
-</span><span id="line-242">            <span class="s2">"2"</span><span class="p">,</span>
-</span><span id="line-243">            <span class="n">pattern</span><span class="p">,</span>
-</span><span id="line-244">        <span class="p">],</span>
-</span><span id="line-245">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-246">        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-247">    <span class="p">)</span>
-</span><span id="line-248">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-249">        <span class="k">return</span> <span class="p">[]</span>
-</span><span id="line-250">
-</span><span id="line-251">    <span class="c1"># Collect generated frames</span>
-</span><span id="line-252">    <span class="n">frame_paths</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-</span><span id="line-253">        <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">output_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"scene_*.jpg"</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&gt;</span> <span class="mi">0</span>
-</span><span id="line-254">    <span class="p">)</span>
-</span><span id="line-255">    <span class="k">return</span> <span class="n">frame_paths</span>
-</span><span id="line-256">
-</span><span id="line-257">
-</span><span id="line-258"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_uniform_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">n_frames</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
-</span><span id="line-259"><span class="w">    </span><span class="sd">"""Extract n evenly-spaced frames from a video."""</span>
-</span><span id="line-260">    <span class="c1"># Get video duration</span>
-</span><span id="line-261">    <span class="n">probe</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-</span><span id="line-262">        <span class="p">[</span>
-</span><span id="line-263">            <span class="s2">"ffprobe"</span><span class="p">,</span>
-</span><span id="line-264">            <span class="s2">"-v"</span><span class="p">,</span>
-</span><span id="line-265">            <span class="s2">"error"</span><span class="p">,</span>
-</span><span id="line-266">            <span class="s2">"-show_entries"</span><span class="p">,</span>
-</span><span id="line-267">            <span class="s2">"format=duration"</span><span class="p">,</span>
-</span><span id="line-268">            <span class="s2">"-of"</span><span class="p">,</span>
-</span><span id="line-269">            <span class="s2">"csv=p=0"</span><span class="p">,</span>
-</span><span id="line-270">            <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
-</span><span id="line-271">        <span class="p">],</span>
-</span><span id="line-272">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-273">        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-274">    <span class="p">)</span>
-</span><span id="line-275">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-276">        <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span id="line-277">    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
-</span><span id="line-278">        <span class="n">duration</span> <span class="o">=</span> <span class="mf">10.0</span>  <span class="c1"># fallback</span>
-</span><span id="line-279">
-</span><span id="line-280">    <span class="k">if</span> <span class="n">n_frames</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="line-281">        <span class="n">timestamps</span> <span class="o">=</span> <span class="p">[</span><span class="n">duration</span> <span class="o">/</span> <span class="mi">2</span><span class="p">]</span>
-</span><span id="line-282">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-283">        <span class="n">timestamps</span> <span class="o">=</span> <span class="p">[</span><span class="n">duration</span> <span class="o">*</span> <span class="n">i</span> <span class="o">/</span> <span class="p">(</span><span class="n">n_frames</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_frames</span><span class="p">)]</span>
-</span><span id="line-284">
-</span><span id="line-285">    <span class="n">frame_paths</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-286">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ts</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">timestamps</span><span class="p">):</span>
-</span><span id="line-287">        <span class="n">frame_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"frame_</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">ts</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s.jpg"</span>
-</span><span id="line-288">        <span class="n">frame_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">frame_name</span>
-</span><span id="line-289">        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-</span><span id="line-290">            <span class="p">[</span>
-</span><span id="line-291">                <span class="s2">"ffmpeg"</span><span class="p">,</span>
-</span><span id="line-292">                <span class="s2">"-y"</span><span class="p">,</span>
-</span><span id="line-293">                <span class="s2">"-ss"</span><span class="p">,</span>
-</span><span id="line-294">                <span class="nb">str</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span>
-</span><span id="line-295">                <span class="s2">"-i"</span><span class="p">,</span>
-</span><span id="line-296">                <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
-</span><span id="line-297">                <span class="s2">"-frames:v"</span><span class="p">,</span>
-</span><span id="line-298">                <span class="s2">"1"</span><span class="p">,</span>
-</span><span id="line-299">                <span class="s2">"-q:v"</span><span class="p">,</span>
-</span><span id="line-300">                <span class="s2">"2"</span><span class="p">,</span>
-</span><span id="line-301">                <span class="nb">str</span><span class="p">(</span><span class="n">frame_path</span><span class="p">),</span>
-</span><span id="line-302">            <span class="p">],</span>
-</span><span id="line-303">            <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-304">            <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="line-305">        <span class="p">)</span>
-</span><span id="line-306">        <span class="k">if</span> <span class="n">frame_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-307">            <span class="n">frame_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">frame_path</span><span class="p">))</span>
-</span><span id="line-308">
-</span><span id="line-309">    <span class="k">return</span> <span class="n">frame_paths</span>
-</span><span id="line-310">
-</span><span id="line-311">
+</span><span id="line-336">
+</span><span id="line-337">
+</span><span id="line-338"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_scene_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">):</span>
+</span><span id="line-339"><span class="w">    </span><span class="sd">"""Extract frames at scene changes using ffmpeg's scene filter.</span>
+</span><span id="line-340">
+</span><span id="line-341"><span class="sd">    Uses ``-vf "select=gt(scene\\,THRESHOLD)"`` to pick frames where the</span>
+</span><span id="line-342"><span class="sd">    visual content changes significantly. This is zero extra dependency</span>
+</span><span id="line-343"><span class="sd">    beyond ffmpeg itself.</span>
+</span><span id="line-344"><span class="sd">    """</span>
+</span><span id="line-345">    <span class="n">pattern</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"scene_</span><span class="si">%03d</span><span class="s2">.jpg"</span><span class="p">)</span>
+</span><span id="line-346">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+</span><span id="line-347">        <span class="p">[</span>
+</span><span id="line-348">            <span class="s2">"ffmpeg"</span><span class="p">,</span>
+</span><span id="line-349">            <span class="s2">"-y"</span><span class="p">,</span>
+</span><span id="line-350">            <span class="s2">"-i"</span><span class="p">,</span>
+</span><span id="line-351">            <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
+</span><span id="line-352">            <span class="s2">"-vf"</span><span class="p">,</span>
+</span><span id="line-353">            <span class="sa">f</span><span class="s2">"select=gt(scene</span><span class="se">\\</span><span class="s2">,</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span id="line-354">            <span class="s2">"-vsync"</span><span class="p">,</span>
+</span><span id="line-355">            <span class="s2">"vfr"</span><span class="p">,</span>
+</span><span id="line-356">            <span class="s2">"-q:v"</span><span class="p">,</span>
+</span><span id="line-357">            <span class="s2">"2"</span><span class="p">,</span>
+</span><span id="line-358">            <span class="n">pattern</span><span class="p">,</span>
+</span><span id="line-359">        <span class="p">],</span>
+</span><span id="line-360">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-361">        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-362">    <span class="p">)</span>
+</span><span id="line-363">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-364">        <span class="k">return</span> <span class="p">[]</span>
+</span><span id="line-365">
+</span><span id="line-366">    <span class="c1"># Collect generated frames</span>
+</span><span id="line-367">    <span class="n">frame_paths</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+</span><span id="line-368">        <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">output_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"scene_*.jpg"</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&gt;</span> <span class="mi">0</span>
+</span><span id="line-369">    <span class="p">)</span>
+</span><span id="line-370">    <span class="k">return</span> <span class="n">frame_paths</span>
+</span><span id="line-371">
+</span><span id="line-372">
+</span><span id="line-373"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_uniform_frames</span><span class="p">(</span><span class="n">video_path</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">,</span> <span class="n">n_frames</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+</span><span id="line-374"><span class="w">    </span><span class="sd">"""Extract n evenly-spaced frames from a video."""</span>
+</span><span id="line-375">    <span class="c1"># Get video duration</span>
+</span><span id="line-376">    <span class="n">probe</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+</span><span id="line-377">        <span class="p">[</span>
+</span><span id="line-378">            <span class="s2">"ffprobe"</span><span class="p">,</span>
+</span><span id="line-379">            <span class="s2">"-v"</span><span class="p">,</span>
+</span><span id="line-380">            <span class="s2">"error"</span><span class="p">,</span>
+</span><span id="line-381">            <span class="s2">"-show_entries"</span><span class="p">,</span>
+</span><span id="line-382">            <span class="s2">"format=duration"</span><span class="p">,</span>
+</span><span id="line-383">            <span class="s2">"-of"</span><span class="p">,</span>
+</span><span id="line-384">            <span class="s2">"csv=p=0"</span><span class="p">,</span>
+</span><span id="line-385">            <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
+</span><span id="line-386">        <span class="p">],</span>
+</span><span id="line-387">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-388">        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-389">    <span class="p">)</span>
+</span><span id="line-390">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-391">        <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span id="line-392">    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
+</span><span id="line-393">        <span class="n">duration</span> <span class="o">=</span> <span class="mf">10.0</span>  <span class="c1"># fallback</span>
+</span><span id="line-394">
+</span><span id="line-395">    <span class="k">if</span> <span class="n">n_frames</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-396">        <span class="n">timestamps</span> <span class="o">=</span> <span class="p">[</span><span class="n">duration</span> <span class="o">/</span> <span class="mi">2</span><span class="p">]</span>
+</span><span id="line-397">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-398">        <span class="n">timestamps</span> <span class="o">=</span> <span class="p">[</span><span class="n">duration</span> <span class="o">*</span> <span class="n">i</span> <span class="o">/</span> <span class="p">(</span><span class="n">n_frames</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_frames</span><span class="p">)]</span>
+</span><span id="line-399">
+</span><span id="line-400">    <span class="n">frame_paths</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-401">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ts</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">timestamps</span><span class="p">):</span>
+</span><span id="line-402">        <span class="n">frame_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"frame_</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">ts</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s.jpg"</span>
+</span><span id="line-403">        <span class="n">frame_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">frame_name</span>
+</span><span id="line-404">        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+</span><span id="line-405">            <span class="p">[</span>
+</span><span id="line-406">                <span class="s2">"ffmpeg"</span><span class="p">,</span>
+</span><span id="line-407">                <span class="s2">"-y"</span><span class="p">,</span>
+</span><span id="line-408">                <span class="s2">"-ss"</span><span class="p">,</span>
+</span><span id="line-409">                <span class="nb">str</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span>
+</span><span id="line-410">                <span class="s2">"-i"</span><span class="p">,</span>
+</span><span id="line-411">                <span class="nb">str</span><span class="p">(</span><span class="n">video_path</span><span class="p">),</span>
+</span><span id="line-412">                <span class="s2">"-frames:v"</span><span class="p">,</span>
+</span><span id="line-413">                <span class="s2">"1"</span><span class="p">,</span>
+</span><span id="line-414">                <span class="s2">"-q:v"</span><span class="p">,</span>
+</span><span id="line-415">                <span class="s2">"2"</span><span class="p">,</span>
+</span><span id="line-416">                <span class="nb">str</span><span class="p">(</span><span class="n">frame_path</span><span class="p">),</span>
+</span><span id="line-417">            <span class="p">],</span>
+</span><span id="line-418">            <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-419">            <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="line-420">        <span class="p">)</span>
+</span><span id="line-421">        <span class="k">if</span> <span class="n">frame_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-422">            <span class="n">frame_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">frame_path</span><span class="p">))</span>
+</span><span id="line-423">
+</span><span id="line-424">    <span class="k">return</span> <span class="n">frame_paths</span>
+</span><span id="line-425">
+</span><span id="line-426">
 <div class="viewcode-block" id="process_all_media">
 <a class="viewcode-back" href="../../_autosummary/ge.media.html#ge.process_all_media">[docs]</a>
-</span><span id="line-312"><span class="k">def</span><span class="w"> </span><span class="nf">process_all_media</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="line-313"><span class="w">    </span><span class="sd">"""Download all media and extract video frames.</span>
-</span><span id="line-314">
-</span><span id="line-315"><span class="sd">    Returns a dict with:</span>
-</span><span id="line-316"><span class="sd">      - url_map, manifest, rewritten_markdown (from download_media)</span>
-</span><span id="line-317"><span class="sd">      - video_frames: {video_local_path: [frame_paths]}</span>
-</span><span id="line-318"><span class="sd">      - images: list of local image paths (for user to paste into agent)</span>
-</span><span id="line-319"><span class="sd">      - all_visual_files: combined list of images + video frames</span>
-</span><span id="line-320">
-</span><span id="line-321"><span class="sd">    &gt;&gt;&gt; # result = process_all_media(issue_body)</span>
-</span><span id="line-322"><span class="sd">    """</span>
-</span><span id="line-323">    <span class="n">dl</span> <span class="o">=</span> <span class="n">download_media</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">)</span>
-</span><span id="line-324">    <span class="n">video_frames</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-325">    <span class="n">all_images</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-326">
-</span><span id="line-327">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">dl</span><span class="p">[</span><span class="s2">"manifest"</span><span class="p">]:</span>
-</span><span id="line-328">        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"ok"</span><span class="p">:</span>
-</span><span id="line-329">            <span class="k">continue</span>
-</span><span id="line-330">        <span class="n">local</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"local_path"</span><span class="p">]</span>
-</span><span id="line-331">        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"video"</span><span class="p">:</span>
-</span><span id="line-332">            <span class="k">try</span><span class="p">:</span>
-</span><span id="line-333">                <span class="n">video_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
-</span><span id="line-334">                <span class="c1"># Frames go into a directory named after the video's stem (UUID)</span>
-</span><span id="line-335">                <span class="n">frame_dir</span> <span class="o">=</span> <span class="n">video_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">video_path</span><span class="o">.</span><span class="n">stem</span>
-</span><span id="line-336">                <span class="n">frames</span> <span class="o">=</span> <span class="n">extract_video_frames</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">frame_dir</span><span class="p">))</span>
-</span><span id="line-337">                <span class="n">video_frames</span><span class="p">[</span><span class="n">local</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span>
-</span><span id="line-338">                <span class="n">all_images</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
-</span><span id="line-339">            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="line-340">                <span class="n">video_frames</span><span class="p">[</span><span class="n">local</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-341">                <span class="n">entry</span><span class="p">[</span><span class="s2">"frame_extraction_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
-</span><span id="line-342">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-343">            <span class="n">all_images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
-</span><span id="line-344">
-</span><span id="line-345">    <span class="k">return</span> <span class="p">{</span>
-</span><span id="line-346">        <span class="o">**</span><span class="n">dl</span><span class="p">,</span>
-</span><span id="line-347">        <span class="s2">"video_frames"</span><span class="p">:</span> <span class="n">video_frames</span><span class="p">,</span>
-</span><span id="line-348">        <span class="s2">"images"</span><span class="p">:</span> <span class="p">[</span>
-</span><span id="line-349">            <span class="n">p</span>
-</span><span id="line-350">            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">all_images</span>
-</span><span id="line-351">            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".png"</span><span class="p">,</span> <span class="s2">".jpg"</span><span class="p">,</span> <span class="s2">".jpeg"</span><span class="p">,</span> <span class="s2">".gif"</span><span class="p">,</span> <span class="s2">".webp"</span><span class="p">))</span>
-</span><span id="line-352">        <span class="p">],</span>
-</span><span id="line-353">        <span class="s2">"all_visual_files"</span><span class="p">:</span> <span class="n">all_images</span><span class="p">,</span>
-</span><span id="line-354">    <span class="p">}</span></div>
+</span><span id="line-427"><span class="k">def</span><span class="w"> </span><span class="nf">process_all_media</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="line-428"><span class="w">    </span><span class="sd">"""Download all media and extract video frames.</span>
+</span><span id="line-429">
+</span><span id="line-430"><span class="sd">    Returns a dict with:</span>
+</span><span id="line-431"><span class="sd">      - url_map, manifest, rewritten_markdown (from download_media)</span>
+</span><span id="line-432"><span class="sd">      - video_frames: {video_local_path: [frame_paths]}</span>
+</span><span id="line-433"><span class="sd">      - images: list of local image paths (for user to paste into agent)</span>
+</span><span id="line-434"><span class="sd">      - all_visual_files: combined list of images + video frames</span>
+</span><span id="line-435">
+</span><span id="line-436"><span class="sd">    &gt;&gt;&gt; # result = process_all_media(issue_body)</span>
+</span><span id="line-437"><span class="sd">    """</span>
+</span><span id="line-438">    <span class="n">dl</span> <span class="o">=</span> <span class="n">download_media</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">)</span>
+</span><span id="line-439">    <span class="n">video_frames</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-440">    <span class="n">all_images</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-441">
+</span><span id="line-442">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">dl</span><span class="p">[</span><span class="s2">"manifest"</span><span class="p">]:</span>
+</span><span id="line-443">        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"ok"</span><span class="p">:</span>
+</span><span id="line-444">            <span class="k">continue</span>
+</span><span id="line-445">        <span class="n">local</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"local_path"</span><span class="p">]</span>
+</span><span id="line-446">        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"video"</span><span class="p">:</span>
+</span><span id="line-447">            <span class="k">try</span><span class="p">:</span>
+</span><span id="line-448">                <span class="n">video_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
+</span><span id="line-449">                <span class="c1"># Frames go into a directory named after the video's stem (UUID)</span>
+</span><span id="line-450">                <span class="n">frame_dir</span> <span class="o">=</span> <span class="n">video_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">video_path</span><span class="o">.</span><span class="n">stem</span>
+</span><span id="line-451">                <span class="n">frames</span> <span class="o">=</span> <span class="n">extract_video_frames</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">frame_dir</span><span class="p">))</span>
+</span><span id="line-452">                <span class="n">video_frames</span><span class="p">[</span><span class="n">local</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span>
+</span><span id="line-453">                <span class="n">all_images</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+</span><span id="line-454">            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="line-455">                <span class="n">video_frames</span><span class="p">[</span><span class="n">local</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-456">                <span class="n">entry</span><span class="p">[</span><span class="s2">"frame_extraction_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+</span><span id="line-457">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-458">            <span class="n">all_images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
+</span><span id="line-459">
+</span><span id="line-460">    <span class="k">return</span> <span class="p">{</span>
+</span><span id="line-461">        <span class="o">**</span><span class="n">dl</span><span class="p">,</span>
+</span><span id="line-462">        <span class="s2">"video_frames"</span><span class="p">:</span> <span class="n">video_frames</span><span class="p">,</span>
+</span><span id="line-463">        <span class="s2">"images"</span><span class="p">:</span> <span class="p">[</span>
+</span><span id="line-464">            <span class="n">p</span>
+</span><span id="line-465">            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">all_images</span>
+</span><span id="line-466">            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".png"</span><span class="p">,</span> <span class="s2">".jpg"</span><span class="p">,</span> <span class="s2">".jpeg"</span><span class="p">,</span> <span class="s2">".gif"</span><span class="p">,</span> <span class="s2">".webp"</span><span class="p">))</span>
+</span><span id="line-467">        <span class="p">],</span>
+</span><span id="line-468">        <span class="s2">"all_visual_files"</span><span class="p">:</span> <span class="n">all_images</span><span class="p">,</span>
+</span><span id="line-469">    <span class="p">}</span></div>
 
-</span><span id="line-355">
-</span><span id="line-356">
-</span><span id="line-357"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-358"><span class="c1"># Image description via Claude API (approach 1)</span>
-</span><span id="line-359"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-360">
-</span><span id="line-361"><span class="n">_IMAGE_MEDIA_TYPES</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-362">    <span class="s2">".png"</span><span class="p">:</span> <span class="s2">"image/png"</span><span class="p">,</span>
-</span><span id="line-363">    <span class="s2">".jpg"</span><span class="p">:</span> <span class="s2">"image/jpeg"</span><span class="p">,</span>
-</span><span id="line-364">    <span class="s2">".jpeg"</span><span class="p">:</span> <span class="s2">"image/jpeg"</span><span class="p">,</span>
-</span><span id="line-365">    <span class="s2">".gif"</span><span class="p">:</span> <span class="s2">"image/gif"</span><span class="p">,</span>
-</span><span id="line-366">    <span class="s2">".webp"</span><span class="p">:</span> <span class="s2">"image/webp"</span><span class="p">,</span>
-</span><span id="line-367"><span class="p">}</span>
-</span><span id="line-368">
-</span><span id="line-369">
-</span><span id="line-370"><span class="k">def</span><span class="w"> </span><span class="nf">_encode_image</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="line-371"><span class="w">    </span><span class="sd">"""Read an image file and return (base64_data, media_type)."""</span>
-</span><span id="line-372">    <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-373">    <span class="n">ext</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span id="line-374">    <span class="n">media_type</span> <span class="o">=</span> <span class="n">_IMAGE_MEDIA_TYPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ext</span><span class="p">)</span>
-</span><span id="line-375">    <span class="k">if</span> <span class="ow">not</span> <span class="n">media_type</span><span class="p">:</span>
-</span><span id="line-376">        <span class="c1"># Try detecting from magic bytes</span>
-</span><span id="line-377">        <span class="n">kind</span><span class="p">,</span> <span class="n">detected_ext</span> <span class="o">=</span> <span class="n">_detect_media_type</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
-</span><span id="line-378">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"image"</span> <span class="ow">and</span> <span class="n">detected_ext</span><span class="p">:</span>
-</span><span id="line-379">            <span class="n">media_type</span> <span class="o">=</span> <span class="n">_IMAGE_MEDIA_TYPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">detected_ext</span><span class="p">,</span> <span class="s2">"image/png"</span><span class="p">)</span>
-</span><span id="line-380">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-381">            <span class="n">media_type</span> <span class="o">=</span> <span class="s2">"image/png"</span>  <span class="c1"># fallback</span>
-</span><span id="line-382">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span id="line-383">        <span class="n">data</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">standard_b64encode</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
-</span><span id="line-384">    <span class="k">return</span> <span class="n">data</span><span class="p">,</span> <span class="n">media_type</span>
-</span><span id="line-385">
-</span><span id="line-386">
+</span><span id="line-470">
+</span><span id="line-471">
+</span><span id="line-472"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-473"><span class="c1"># Image description via Claude API (approach 1)</span>
+</span><span id="line-474"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-475">
+</span><span id="line-476"><span class="n">_IMAGE_MEDIA_TYPES</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-477">    <span class="s2">".png"</span><span class="p">:</span> <span class="s2">"image/png"</span><span class="p">,</span>
+</span><span id="line-478">    <span class="s2">".jpg"</span><span class="p">:</span> <span class="s2">"image/jpeg"</span><span class="p">,</span>
+</span><span id="line-479">    <span class="s2">".jpeg"</span><span class="p">:</span> <span class="s2">"image/jpeg"</span><span class="p">,</span>
+</span><span id="line-480">    <span class="s2">".gif"</span><span class="p">:</span> <span class="s2">"image/gif"</span><span class="p">,</span>
+</span><span id="line-481">    <span class="s2">".webp"</span><span class="p">:</span> <span class="s2">"image/webp"</span><span class="p">,</span>
+</span><span id="line-482"><span class="p">}</span>
+</span><span id="line-483">
+</span><span id="line-484">
+</span><span id="line-485"><span class="k">def</span><span class="w"> </span><span class="nf">_encode_image</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="line-486"><span class="w">    </span><span class="sd">"""Read an image file and return (base64_data, media_type)."""</span>
+</span><span id="line-487">    <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-488">    <span class="n">ext</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span id="line-489">    <span class="n">media_type</span> <span class="o">=</span> <span class="n">_IMAGE_MEDIA_TYPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ext</span><span class="p">)</span>
+</span><span id="line-490">    <span class="k">if</span> <span class="ow">not</span> <span class="n">media_type</span><span class="p">:</span>
+</span><span id="line-491">        <span class="c1"># Try detecting from magic bytes</span>
+</span><span id="line-492">        <span class="n">kind</span><span class="p">,</span> <span class="n">detected_ext</span> <span class="o">=</span> <span class="n">_detect_media_type</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+</span><span id="line-493">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"image"</span> <span class="ow">and</span> <span class="n">detected_ext</span><span class="p">:</span>
+</span><span id="line-494">            <span class="n">media_type</span> <span class="o">=</span> <span class="n">_IMAGE_MEDIA_TYPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">detected_ext</span><span class="p">,</span> <span class="s2">"image/png"</span><span class="p">)</span>
+</span><span id="line-495">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-496">            <span class="n">media_type</span> <span class="o">=</span> <span class="s2">"image/png"</span>  <span class="c1"># fallback</span>
+</span><span id="line-497">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="line-498">        <span class="n">data</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">standard_b64encode</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+</span><span id="line-499">    <span class="k">return</span> <span class="n">data</span><span class="p">,</span> <span class="n">media_type</span>
+</span><span id="line-500">
+</span><span id="line-501">
 <div class="viewcode-block" id="describe_images">
 <a class="viewcode-back" href="../../_autosummary/ge.media.html#ge.describe_images">[docs]</a>
-</span><span id="line-387"><span class="k">def</span><span class="w"> </span><span class="nf">describe_images</span><span class="p">(</span>
-</span><span id="line-388">    <span class="o">*</span><span class="n">image_paths</span><span class="p">,</span>
-</span><span id="line-389">    <span class="n">prompt</span><span class="o">=</span><span class="s2">"Describe what you see in these images in detail. If they appear to be screenshots of a bug or UI issue, describe the problem visible."</span><span class="p">,</span>
-</span><span id="line-390">    <span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-5-20250514"</span><span class="p">,</span>
-</span><span id="line-391">    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
-</span><span id="line-392"><span class="p">):</span>
-</span><span id="line-393"><span class="w">    </span><span class="sd">"""Use the Claude API to describe images, returning a text description.</span>
-</span><span id="line-394">
-</span><span id="line-395"><span class="sd">    Requires the ``anthropic`` package and a valid ``ANTHROPIC_API_KEY``.</span>
-</span><span id="line-396">
-</span><span id="line-397"><span class="sd">    Args:</span>
-</span><span id="line-398"><span class="sd">        *image_paths: One or more paths to image files.</span>
-</span><span id="line-399"><span class="sd">        prompt: The text prompt sent alongside the images.</span>
-</span><span id="line-400"><span class="sd">        model: Claude model to use for vision analysis.</span>
-</span><span id="line-401"><span class="sd">        max_tokens: Maximum tokens in the response.</span>
-</span><span id="line-402">
-</span><span id="line-403"><span class="sd">    Returns:</span>
-</span><span id="line-404"><span class="sd">        str: The model's textual description of the images.</span>
-</span><span id="line-405">
-</span><span id="line-406"><span class="sd">    &gt;&gt;&gt; # description = describe_images('screenshot.png', 'error.jpg')</span>
-</span><span id="line-407"><span class="sd">    """</span>
-</span><span id="line-408">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-409">        <span class="kn">import</span><span class="w"> </span><span class="nn">anthropic</span>
-</span><span id="line-410">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="line-411">        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
-</span><span id="line-412">            <span class="s2">"The 'anthropic' package is required for image description.</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-413">            <span class="s2">"Install it with: pip install anthropic</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-414">            <span class="s2">"Then set ANTHROPIC_API_KEY in your environment."</span>
-</span><span id="line-415">        <span class="p">)</span>
-</span><span id="line-416">
-</span><span id="line-417">    <span class="n">client</span> <span class="o">=</span> <span class="n">anthropic</span><span class="o">.</span><span class="n">Anthropic</span><span class="p">()</span>
-</span><span id="line-418">    <span class="n">content</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-419">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">:</span>
-</span><span id="line-420">        <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="line-421">        <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-422">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image not found: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-423">        <span class="n">data</span><span class="p">,</span> <span class="n">media_type</span> <span class="o">=</span> <span class="n">_encode_image</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
-</span><span id="line-424">        <span class="n">content</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-425">            <span class="p">{</span>
-</span><span id="line-426">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"image"</span><span class="p">,</span>
-</span><span id="line-427">                <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"base64"</span><span class="p">,</span> <span class="s2">"media_type"</span><span class="p">:</span> <span class="n">media_type</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
-</span><span id="line-428">            <span class="p">}</span>
-</span><span id="line-429">        <span class="p">)</span>
-</span><span id="line-430">    <span class="n">content</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">})</span>
-</span><span id="line-431">
-</span><span id="line-432">    <span class="n">msg</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span id="line-433">        <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
-</span><span id="line-434">        <span class="n">max_tokens</span><span class="o">=</span><span class="n">max_tokens</span><span class="p">,</span>
-</span><span id="line-435">        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">content</span><span class="p">}],</span>
-</span><span id="line-436">    <span class="p">)</span>
-</span><span id="line-437">    <span class="k">return</span> <span class="n">msg</span><span class="o">.</span><span class="n">content</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span></div>
+</span><span id="line-502"><span class="k">def</span><span class="w"> </span><span class="nf">describe_images</span><span class="p">(</span>
+</span><span id="line-503">    <span class="o">*</span><span class="n">image_paths</span><span class="p">,</span>
+</span><span id="line-504">    <span class="n">prompt</span><span class="o">=</span><span class="s2">"Describe what you see in these images in detail. If they appear to be screenshots of a bug or UI issue, describe the problem visible."</span><span class="p">,</span>
+</span><span id="line-505">    <span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-5-20250514"</span><span class="p">,</span>
+</span><span id="line-506">    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
+</span><span id="line-507"><span class="p">):</span>
+</span><span id="line-508"><span class="w">    </span><span class="sd">"""Use the Claude API to describe images, returning a text description.</span>
+</span><span id="line-509">
+</span><span id="line-510"><span class="sd">    Requires the ``anthropic`` package and a valid ``ANTHROPIC_API_KEY``.</span>
+</span><span id="line-511">
+</span><span id="line-512"><span class="sd">    Args:</span>
+</span><span id="line-513"><span class="sd">        *image_paths: One or more paths to image files.</span>
+</span><span id="line-514"><span class="sd">        prompt: The text prompt sent alongside the images.</span>
+</span><span id="line-515"><span class="sd">        model: Claude model to use for vision analysis.</span>
+</span><span id="line-516"><span class="sd">        max_tokens: Maximum tokens in the response.</span>
+</span><span id="line-517">
+</span><span id="line-518"><span class="sd">    Returns:</span>
+</span><span id="line-519"><span class="sd">        str: The model's textual description of the images.</span>
+</span><span id="line-520">
+</span><span id="line-521"><span class="sd">    &gt;&gt;&gt; # description = describe_images('screenshot.png', 'error.jpg')</span>
+</span><span id="line-522"><span class="sd">    """</span>
+</span><span id="line-523">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-524">        <span class="kn">import</span><span class="w"> </span><span class="nn">anthropic</span>
+</span><span id="line-525">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-526">        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+</span><span id="line-527">            <span class="s2">"The 'anthropic' package is required for image description.</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-528">            <span class="s2">"Install it with: pip install anthropic</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-529">            <span class="s2">"Then set ANTHROPIC_API_KEY in your environment."</span>
+</span><span id="line-530">        <span class="p">)</span>
+</span><span id="line-531">
+</span><span id="line-532">    <span class="n">client</span> <span class="o">=</span> <span class="n">anthropic</span><span class="o">.</span><span class="n">Anthropic</span><span class="p">()</span>
+</span><span id="line-533">    <span class="n">content</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-534">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">:</span>
+</span><span id="line-535">        <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="line-536">        <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-537">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image not found: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-538">        <span class="n">data</span><span class="p">,</span> <span class="n">media_type</span> <span class="o">=</span> <span class="n">_encode_image</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+</span><span id="line-539">        <span class="n">content</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-540">            <span class="p">{</span>
+</span><span id="line-541">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"image"</span><span class="p">,</span>
+</span><span id="line-542">                <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"base64"</span><span class="p">,</span> <span class="s2">"media_type"</span><span class="p">:</span> <span class="n">media_type</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
+</span><span id="line-543">            <span class="p">}</span>
+</span><span id="line-544">        <span class="p">)</span>
+</span><span id="line-545">    <span class="n">content</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">})</span>
+</span><span id="line-546">
+</span><span id="line-547">    <span class="n">msg</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span id="line-548">        <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+</span><span id="line-549">        <span class="n">max_tokens</span><span class="o">=</span><span class="n">max_tokens</span><span class="p">,</span>
+</span><span id="line-550">        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">content</span><span class="p">}],</span>
+</span><span id="line-551">    <span class="p">)</span>
+</span><span id="line-552">    <span class="k">return</span> <span class="n">msg</span><span class="o">.</span><span class="n">content</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span></div>
 
-</span><span id="line-438">
-</span><span id="line-439">
-</span><span id="line-440"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-441"><span class="c1"># Clipboard montage (approach 4: Claude Code orchestrates, user pastes)</span>
-</span><span id="line-442"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-443">
-</span><span id="line-444">
-</span><span id="line-445"><span class="k">def</span><span class="w"> </span><span class="nf">_check_imagemagick</span><span class="p">():</span>
-</span><span id="line-446"><span class="w">    </span><span class="sd">"""Check if ImageMagick's ``magick`` command is available."""</span>
-</span><span id="line-447">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="s2">"magick"</span><span class="p">):</span>
-</span><span id="line-448">        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span>
-</span><span id="line-449">            <span class="s2">"ImageMagick not found (needed for image montage).</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-450">            <span class="s2">"Install it with:</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-451">            <span class="s2">"  brew install imagemagick       # macOS</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-452">            <span class="s2">"  sudo apt install imagemagick   # Debian/Ubuntu</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-453">            <span class="s2">"  https://imagemagick.org        # other platforms"</span>
-</span><span id="line-454">        <span class="p">)</span>
-</span><span id="line-455">
-</span><span id="line-456">
+</span><span id="line-553">
+</span><span id="line-554">
+</span><span id="line-555"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-556"><span class="c1"># Clipboard montage (approach 4: Claude Code orchestrates, user pastes)</span>
+</span><span id="line-557"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-558">
+</span><span id="line-559">
+</span><span id="line-560"><span class="k">def</span><span class="w"> </span><span class="nf">_check_imagemagick</span><span class="p">():</span>
+</span><span id="line-561"><span class="w">    </span><span class="sd">"""Check if ImageMagick's ``magick`` command is available."""</span>
+</span><span id="line-562">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="s2">"magick"</span><span class="p">):</span>
+</span><span id="line-563">        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span>
+</span><span id="line-564">            <span class="s2">"ImageMagick not found (needed for image montage).</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-565">            <span class="s2">"Install it with:</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-566">            <span class="s2">"  brew install imagemagick       # macOS</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-567">            <span class="s2">"  sudo apt install imagemagick   # Debian/Ubuntu</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-568">            <span class="s2">"  https://imagemagick.org        # other platforms"</span>
+</span><span id="line-569">        <span class="p">)</span>
+</span><span id="line-570">
+</span><span id="line-571">
 <div class="viewcode-block" id="copy_images_to_clipboard">
 <a class="viewcode-back" href="../../_autosummary/ge.media.html#ge.copy_images_to_clipboard">[docs]</a>
-</span><span id="line-457"><span class="k">def</span><span class="w"> </span><span class="nf">copy_images_to_clipboard</span><span class="p">(</span>
-</span><span id="line-458">    <span class="o">*</span><span class="n">image_paths</span><span class="p">,</span>
-</span><span id="line-459">    <span class="n">tile</span><span class="o">=</span><span class="s2">"3x"</span><span class="p">,</span>
-</span><span id="line-460">    <span class="n">geometry</span><span class="o">=</span><span class="s2">"800x600+10+10"</span><span class="p">,</span>
-</span><span id="line-461">    <span class="n">montage_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="line-462"><span class="p">):</span>
-</span><span id="line-463"><span class="w">    </span><span class="sd">"""Create a montage of images and copy it to the macOS clipboard.</span>
-</span><span id="line-464">
-</span><span id="line-465"><span class="sd">    Combines multiple images into a single grid image using ImageMagick,</span>
-</span><span id="line-466"><span class="sd">    then copies it to the clipboard via ``osascript`` so the user can</span>
-</span><span id="line-467"><span class="sd">    paste it into Claude Code with Cmd+V.</span>
-</span><span id="line-468">
-</span><span id="line-469"><span class="sd">    Args:</span>
-</span><span id="line-470"><span class="sd">        *image_paths: Paths to image files to combine.</span>
-</span><span id="line-471"><span class="sd">        tile: Montage tile layout (e.g. '3x' for 3 columns).</span>
-</span><span id="line-472"><span class="sd">        geometry: Tile geometry (size+padding).</span>
-</span><span id="line-473"><span class="sd">        montage_path: Where to save the montage file. Defaults to</span>
-</span><span id="line-474"><span class="sd">            ``/tmp/ge_montage.png``.</span>
-</span><span id="line-475">
-</span><span id="line-476"><span class="sd">    Returns:</span>
-</span><span id="line-477"><span class="sd">        str: Path to the montage file.</span>
-</span><span id="line-478">
-</span><span id="line-479"><span class="sd">    &gt;&gt;&gt; # path = copy_images_to_clipboard('img1.png', 'img2.png')</span>
-</span><span id="line-480"><span class="sd">    """</span>
-</span><span id="line-481">    <span class="n">_check_imagemagick</span><span class="p">()</span>
-</span><span id="line-482">    <span class="k">if</span> <span class="ow">not</span> <span class="n">image_paths</span><span class="p">:</span>
-</span><span id="line-483">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"At least one image path is required."</span><span class="p">)</span>
-</span><span id="line-484">
-</span><span id="line-485">    <span class="k">if</span> <span class="n">montage_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-486">        <span class="n">montage_path</span> <span class="o">=</span> <span class="s2">"/tmp/ge_montage.png"</span>
-</span><span id="line-487">    <span class="n">montage_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">montage_path</span><span class="p">)</span>
-</span><span id="line-488">
-</span><span id="line-489">    <span class="c1"># Validate all paths exist</span>
-</span><span id="line-490">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">:</span>
-</span><span id="line-491">        <span class="k">if</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-492">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image not found: </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-493">
-</span><span id="line-494">    <span class="c1"># Create montage</span>
-</span><span id="line-495">    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-496">        <span class="s2">"magick"</span><span class="p">,</span>
-</span><span id="line-497">        <span class="s2">"montage"</span><span class="p">,</span>
-</span><span id="line-498">        <span class="o">*</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">],</span>
-</span><span id="line-499">        <span class="s2">"-geometry"</span><span class="p">,</span>
-</span><span id="line-500">        <span class="n">geometry</span><span class="p">,</span>
-</span><span id="line-501">        <span class="s2">"-tile"</span><span class="p">,</span>
-</span><span id="line-502">        <span class="n">tile</span><span class="p">,</span>
-</span><span id="line-503">        <span class="n">montage_path</span><span class="p">,</span>
-</span><span id="line-504">    <span class="p">]</span>
-</span><span id="line-505">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-506">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-507">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"montage failed: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-508">
-</span><span id="line-509">    <span class="c1"># Copy to clipboard (macOS only)</span>
-</span><span id="line-510">    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"darwin"</span><span class="p">:</span>
-</span><span id="line-511">        <span class="n">copy_cmd</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="line-512">            <span class="s2">"osascript"</span><span class="p">,</span>
-</span><span id="line-513">            <span class="s2">"-e"</span><span class="p">,</span>
-</span><span id="line-514">            <span class="sa">f</span><span class="s2">"set the clipboard to "</span>
-</span><span id="line-515">            <span class="sa">f</span><span class="s1">'(read (POSIX file "</span><span class="si">{</span><span class="n">montage_path</span><span class="si">}</span><span class="s1">") as JPEG picture)'</span><span class="p">,</span>
-</span><span id="line-516">        <span class="p">]</span>
-</span><span id="line-517">        <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">copy_cmd</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-518">        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-519">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to copy to clipboard: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-520">
-</span><span id="line-521">    <span class="k">return</span> <span class="n">montage_path</span></div>
+</span><span id="line-572"><span class="k">def</span><span class="w"> </span><span class="nf">copy_images_to_clipboard</span><span class="p">(</span>
+</span><span id="line-573">    <span class="o">*</span><span class="n">image_paths</span><span class="p">,</span>
+</span><span id="line-574">    <span class="n">tile</span><span class="o">=</span><span class="s2">"3x"</span><span class="p">,</span>
+</span><span id="line-575">    <span class="n">geometry</span><span class="o">=</span><span class="s2">"800x600+10+10"</span><span class="p">,</span>
+</span><span id="line-576">    <span class="n">montage_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="line-577"><span class="p">):</span>
+</span><span id="line-578"><span class="w">    </span><span class="sd">"""Create a montage of images and copy it to the macOS clipboard.</span>
+</span><span id="line-579">
+</span><span id="line-580"><span class="sd">    Combines multiple images into a single grid image using ImageMagick,</span>
+</span><span id="line-581"><span class="sd">    then copies it to the clipboard via ``osascript`` so the user can</span>
+</span><span id="line-582"><span class="sd">    paste it into Claude Code with Cmd+V.</span>
+</span><span id="line-583">
+</span><span id="line-584"><span class="sd">    Args:</span>
+</span><span id="line-585"><span class="sd">        *image_paths: Paths to image files to combine.</span>
+</span><span id="line-586"><span class="sd">        tile: Montage tile layout (e.g. '3x' for 3 columns).</span>
+</span><span id="line-587"><span class="sd">        geometry: Tile geometry (size+padding).</span>
+</span><span id="line-588"><span class="sd">        montage_path: Where to save the montage file. Defaults to</span>
+</span><span id="line-589"><span class="sd">            ``/tmp/ge_montage.png``.</span>
+</span><span id="line-590">
+</span><span id="line-591"><span class="sd">    Returns:</span>
+</span><span id="line-592"><span class="sd">        str: Path to the montage file.</span>
+</span><span id="line-593">
+</span><span id="line-594"><span class="sd">    &gt;&gt;&gt; # path = copy_images_to_clipboard('img1.png', 'img2.png')</span>
+</span><span id="line-595"><span class="sd">    """</span>
+</span><span id="line-596">    <span class="n">_check_imagemagick</span><span class="p">()</span>
+</span><span id="line-597">    <span class="k">if</span> <span class="ow">not</span> <span class="n">image_paths</span><span class="p">:</span>
+</span><span id="line-598">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"At least one image path is required."</span><span class="p">)</span>
+</span><span id="line-599">
+</span><span id="line-600">    <span class="k">if</span> <span class="n">montage_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-601">        <span class="n">montage_path</span> <span class="o">=</span> <span class="s2">"/tmp/ge_montage.png"</span>
+</span><span id="line-602">    <span class="n">montage_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">montage_path</span><span class="p">)</span>
+</span><span id="line-603">
+</span><span id="line-604">    <span class="c1"># Validate all paths exist</span>
+</span><span id="line-605">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">:</span>
+</span><span id="line-606">        <span class="k">if</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-607">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image not found: </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-608">
+</span><span id="line-609">    <span class="c1"># Create montage</span>
+</span><span id="line-610">    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-611">        <span class="s2">"magick"</span><span class="p">,</span>
+</span><span id="line-612">        <span class="s2">"montage"</span><span class="p">,</span>
+</span><span id="line-613">        <span class="o">*</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">image_paths</span><span class="p">],</span>
+</span><span id="line-614">        <span class="s2">"-geometry"</span><span class="p">,</span>
+</span><span id="line-615">        <span class="n">geometry</span><span class="p">,</span>
+</span><span id="line-616">        <span class="s2">"-tile"</span><span class="p">,</span>
+</span><span id="line-617">        <span class="n">tile</span><span class="p">,</span>
+</span><span id="line-618">        <span class="n">montage_path</span><span class="p">,</span>
+</span><span id="line-619">    <span class="p">]</span>
+</span><span id="line-620">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-621">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-622">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"montage failed: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-623">
+</span><span id="line-624">    <span class="c1"># Copy to clipboard (macOS only)</span>
+</span><span id="line-625">    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"darwin"</span><span class="p">:</span>
+</span><span id="line-626">        <span class="n">copy_cmd</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="line-627">            <span class="s2">"osascript"</span><span class="p">,</span>
+</span><span id="line-628">            <span class="s2">"-e"</span><span class="p">,</span>
+</span><span id="line-629">            <span class="sa">f</span><span class="s2">"set the clipboard to "</span>
+</span><span id="line-630">            <span class="sa">f</span><span class="s1">'(read (POSIX file "</span><span class="si">{</span><span class="n">montage_path</span><span class="si">}</span><span class="s1">") as JPEG picture)'</span><span class="p">,</span>
+</span><span id="line-631">        <span class="p">]</span>
+</span><span id="line-632">        <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">copy_cmd</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-633">        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-634">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to copy to clipboard: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-635">
+</span><span id="line-636">    <span class="k">return</span> <span class="n">montage_path</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -724,7 +839,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8f14641f"></script>
+    <script src="../../_static/documentation_options.js?v=2b6ce006"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

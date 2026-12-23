@@ -10,7 +10,7 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`ensure_dir`](#ge.util.ensure_dir)(path)                               | Create directory if it doesn't exist, return Path.                            |
 | [`extract_media_urls`](#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
-| [`gh_auth_token`](#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
+| [`gh_auth_token`](#ge.util.gh_auth_token)()                                | Get the gh auth token for github.com, for authenticated downloads.            |
 | [`gh_graphql`](#ge.util.gh_graphql)(query, \*[, process_env])           | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
@@ -88,7 +88,7 @@ mapping, is sent as the request body instead, for lists and integers
 
 ### ge.util.gh_auth_token()
 
-Get the current gh auth token for authenticated downloads.
+Get the gh auth token for github.com, for authenticated downloads.
 
 ```pycon
 >>> # token = gh_auth_token()

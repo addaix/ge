@@ -343,13 +343,13 @@
 <div class="viewcode-block" id="gh_auth_token">
 <a class="viewcode-back" href="../../_autosummary/ge.util.html#ge.gh_auth_token">[docs]</a>
 </span><span id="line-154"><span class="k">def</span><span class="w"> </span><span class="nf">gh_auth_token</span><span class="p">():</span>
-</span><span id="line-155"><span class="w">    </span><span class="sd">"""Get the current gh auth token for authenticated downloads.</span>
+</span><span id="line-155"><span class="w">    </span><span class="sd">"""Get the gh auth token for github.com, for authenticated downloads.</span>
 </span><span id="line-156">
 </span><span id="line-157"><span class="sd">    &gt;&gt;&gt; # token = gh_auth_token()</span>
 </span><span id="line-158"><span class="sd">    """</span>
 </span><span id="line-159">    <span class="n">_check_gh</span><span class="p">()</span>
 </span><span id="line-160">    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-</span><span id="line-161">        <span class="p">[</span><span class="s2">"gh"</span><span class="p">,</span> <span class="s2">"auth"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">],</span>
+</span><span id="line-161">        <span class="p">[</span><span class="s2">"gh"</span><span class="p">,</span> <span class="s2">"auth"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">,</span> <span class="s2">"--hostname"</span><span class="p">,</span> <span class="s2">"github.com"</span><span class="p">],</span>
 </span><span id="line-162">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="line-163">        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="line-164">    <span class="p">)</span>
@@ -667,7 +667,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8f14641f"></script>
+    <script src="../../_static/documentation_options.js?v=2b6ce006"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

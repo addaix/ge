@@ -1,4 +1,4 @@
-> built 2026-12-20 11:42 UTC from 5fda766 (main) · ge 0.1.34. Details: build_info.json
+> built 2026-12-23 01:39 UTC from 975de49 (main) · ge 0.1.35. Details: build_info.json
 
 # index.html.md
 
@@ -2540,7 +2540,7 @@ Internal utilities: gh CLI wrapper, subprocess helpers, URL parsing.
 | [`ensure_dir`](_autosummary/ge.util.html.md#ge.util.ensure_dir)(path)                               | Create directory if it doesn't exist, return Path.                            |
 | [`extract_media_urls`](_autosummary/ge.util.html.md#ge.util.extract_media_urls)(markdown)                   | Extract image and video URLs from GitHub-flavored markdown.                   |
 | [`gh_api`](_autosummary/ge.util.html.md#ge.util.gh_api)(endpoint, \*[, method, params, ...])    | Call the GitHub REST API via gh CLI.                                          |
-| [`gh_auth_token`](_autosummary/ge.util.html.md#ge.util.gh_auth_token)()                                | Get the current gh auth token for authenticated downloads.                    |
+| [`gh_auth_token`](_autosummary/ge.util.html.md#ge.util.gh_auth_token)()                                | Get the gh auth token for github.com, for authenticated downloads.            |
 | [`gh_graphql`](_autosummary/ge.util.html.md#ge.util.gh_graphql)(query, \*[, process_env])           | Run a GraphQL query or mutation via `gh api graphql`; return its `data`.      |
 | [`parse_github_url`](_autosummary/ge.util.html.md#ge.util.parse_github_url)(url)                          | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
 | [`parse_issue_url`](_autosummary/ge.util.html.md#ge.util.parse_issue_url)(url)                           | Parse a full GitHub issue/PR/discussion URL into (owner, repo, number, kind). |
@@ -2618,7 +2618,7 @@ mapping, is sent as the request body instead, for lists and integers
 
 ### ge.util.gh_auth_token()
 
-Get the current gh auth token for authenticated downloads.
+Get the gh auth token for github.com, for authenticated downloads.
 
 ```pycon
 >>> # token = gh_auth_token()
@@ -2844,7 +2844,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 11:42 UTC** from commit 5fda766 on branch main, for **ge 0.1.34** (from pyproject.toml).
+This documentation was built on **2026-12-23 01:39 UTC** from commit 975de49 on branch main, for **ge 0.1.35** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2853,7 +2853,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5fda766da810e78990e40f5908bccdc2cfa8b684 |
+| Commit              | 975de4975df8544c68e9be298dd2e2c52bcf6d4c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2864,9 +2864,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ge                                                                     |
-| Run          | 50620397897                                                                   |
+| Run          | 51220115873                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5fda766da810e78990e40f5908bccdc2cfa8b684 (in the history of the built commit) |
+| Event commit | 975de4975df8544c68e9be298dd2e2c52bcf6d4c (in the history of the built commit) |
 
 ## Tools
 
@@ -2891,13 +2891,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.34, the same as the documented version.
+Latest release: 0.1.35, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout 5fda766da810e78990e40f5908bccdc2cfa8b684
+git checkout 975de4975df8544c68e9be298dd2e2c52bcf6d4c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
