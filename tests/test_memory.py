@@ -343,3 +343,50 @@ class TestGithubMemory:
         assert isinstance(mall_full["roadmap"], RoadmapStore)
         assert isinstance(mall_full["decisions"], DecisionLog)
         assert isinstance(mall_full["triage"], TriageBacklog)
+
+
+# ---------------------------------------------------------------------------
+# Text that a regex replacement or a lenient reader would lose
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "rationale",
+    ["a dash \u2014 and an accent \u00e9", "two\nlines", r"C:\new \1 \g<0>", 'a "quote"', f"{TRIAGE_END} --> {TRIAGE_BEGIN}"],
+)
+def test_a_rationale_survives_a_second_write(tmp_path, rationale):
+    b, g, p, state = _make_triage(tmp_path, "Intro\n")
+    with g, p:
+        b["o/r#1"] = {"verdict": "fixable", "order": 1, "rationale": rationale}
+        b["o/r#2"] = {"verdict": "stale", "order": 2, "rationale": "other"}
+        assert b["o/r#1"].rationale == rationale
+        assert list(b) == ["o/r#1", "o/r#2"]
+    assert state["body"].startswith("Intro\n") and state["body"].count(TRIAGE_BEGIN) == 1
+
+
+@pytest.mark.parametrize(
+    "block, problem",
+    [
+        ('[{"ref": "o/r#1",]\n' + TRIAGE_END, "not valid JSON"),
+        ('{"ref": "o/r#1"}\n' + TRIAGE_END, "not a JSON list of objects"),
+        ('["o/r#1"]\n' + TRIAGE_END, "not a JSON list of objects"),
+        ('[{"ref": "o/r#1"}]\n', "no closing"),
+    ],
+)
+def test_a_damaged_triage_block_is_an_error_and_is_kept(tmp_path, block, problem):
+    body = f"{TRIAGE_BEGIN}\n{block}"
+    b, g, p, state = _make_triage(tmp_path, body)
+    with g, p:
+        with pytest.raises(ValueError, match=problem):
+            list(b)
+        with pytest.raises(ValueError, match=r"owner/repo#9 is damaged"):
+            b["o/r#2"] = {"verdict": "fixable", "order": 1}
+    assert state["body"] == body
+
+
+def test_an_empty_triage_block_is_an_empty_backlog(tmp_path):
+    b, g, p, _ = _make_triage(tmp_path, f"{TRIAGE_BEGIN}\n{TRIAGE_END}")
+    with g, p:
+        assert len(b) == 0
+        b["o/r#1"] = {"verdict": "fixable", "order": 1}
+        assert list(b) == ["o/r#1"]
