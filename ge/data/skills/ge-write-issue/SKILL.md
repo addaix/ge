@@ -19,7 +19,12 @@ is `misc/docs/github-surfaces-allocation-report.md`. This skill is about the wri
 1. **The ask, in one bold sentence**, phrased as the question or the action — not the topic.
 2. **What to do about it**, in two or three lines. Options, if there are options. Say which one
    you prefer and why, in a clause, not a paragraph. People answer a recommendation faster than
-   they answer a menu.
+   they answer a menu. Before you write them, add any sensible option nobody has named. When
+   another option is good too and they could want it later, one line more, in the reader's words:
+   `Kept open: <option>; choosing this now does not rule it out`, or `Not kept open: <option>,
+   because <reason>`. Say it is possible, not planned. Where it would enter and what that costs
+   go in the collapsed detail, unless the reader is a developer. If the choice cannot be undone,
+   say so here. No such line for a yes or no, or when the other options are simply worse.
 3. **`Blocks:`** — what stops until they reply. This is the line that turns a curiosity into an
    obligation. If nothing is blocked, say so plainly; a reader who discovers later that nothing
    was blocked stops trusting the line.
