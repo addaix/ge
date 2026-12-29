@@ -1,4 +1,4 @@
-> built 2026-12-23 17:53 UTC from e982e9d (main) · ge 0.1.36. Details: build_info.json
+> built 2026-12-29 00:23 UTC from 9d2735c (main) · ge 0.1.37. Details: build_info.json
 
 # index.html.md
 
@@ -2847,16 +2847,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:53 UTC** from commit e982e9d on branch main, for **ge 0.1.36** (from pyproject.toml).
+This documentation was built on **2026-12-29 00:23 UTC** from commit 9d2735c on branch main, for **ge 0.1.37** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.37) is behind the latest release on PyPI (0.1.38): `pip install ge` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e982e9d6572092cead7b1b748fc3ac08e88c5d79 |
+| Commit              | 9d2735c4f271e9aabd19d8fda37554bebbcd3c6b |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2867,15 +2869,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ge                                                                     |
-| Run          | 51399047576                                                                   |
+| Run          | 52416181882                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e982e9d6572092cead7b1b748fc3ac08e88c5d79 (in the history of the built commit) |
+| Event commit | 9d2735c4f271e9aabd19d8fda37554bebbcd3c6b (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2894,14 +2896,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.36, the same as the documented version.
+Latest release: 0.1.38, newer than the documented version (0.1.37).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ge && cd ge
-git checkout e982e9d6572092cead7b1b748fc3ac08e88c5d79
-pip install "epythet==0.2.32"
+git checkout 9d2735c4f271e9aabd19d8fda37554bebbcd3c6b
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
